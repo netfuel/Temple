@@ -62,6 +62,13 @@
     <!-- The stage is pinned while you scroll: the logo comes toward you, then
          the mission types out where it was. Without JS (or with reduced
          motion) the two simply stack as normal sections. -->
+    <!-- Scroll hint: fades in on the hero after a few idle seconds (see scrollHint() in main.js) -->
+    <div class="scroll-hint" aria-hidden="true">
+      <svg viewBox="0 0 12 30" width="12" height="30" fill="none" stroke="currentColor" stroke-width="1">
+        <path d="M6 0v29M1 24l5 5 5-5" />
+      </svg>
+    </div>
+
     <main class="stage">
       <section class="landing">
         <div class="landing__center">

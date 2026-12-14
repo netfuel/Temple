@@ -392,6 +392,39 @@ body {
   }
 }
 
+/* ---------- Scroll hint ---------- */
+.scroll-hint {
+  position: fixed;
+  left: 50%;
+  bottom: max(13vh, 120px);
+  z-index: 4;
+  margin-left: -6px;
+  line-height: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s;
+}
+.scroll-hint.is-visible {
+  opacity: 0.8;
+}
+.scroll-hint svg {
+  animation: hint-bob 1.6s ease-in-out infinite;
+}
+@keyframes hint-bob {
+  0%,
+  100% {
+    transform: translateY(-4px);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-hint svg {
+    animation: none;
+  }
+}
+
 /* ---------- Contact (site footer) ---------- */
 .contact {
   position: relative;
