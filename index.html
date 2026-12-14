@@ -32,6 +32,8 @@
     <meta name="twitter:image:alt" content="The Temple logo over colorful light leaks, with the line: Cultivating community through nightlife in Memphis." />
     <noscript><style>.reveal, .reveal-scroll, .logo { visibility: visible !important; opacity: 1 !important; } .preloader { display: none !important; }</style></noscript>
     <script>
+      // Every load starts at the hero, not where the visitor was before a reload
+      history.scrollRestoration = 'manual'
       // The pre-loader plays on every load, unless the visitor prefers reduced motion
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
         document.documentElement.classList.add('no-preloader')

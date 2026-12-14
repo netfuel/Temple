@@ -199,6 +199,7 @@ function preloader() {
         window.removeEventListener('resize', place)
         root.remove()
         document.documentElement.classList.remove('preloading')
+        window.scrollTo(0, 0) // every load starts at the hero (see the script in index.html)
         ScrollTrigger.refresh() // scrolling was locked while triggers were measured
         scrollHint()
       },
@@ -652,7 +653,8 @@ function gallery() {
    and shows whenever the visitor is at the top of the page. */
 function scrollHint() {
   const hint = document.querySelector('.scroll-hint')
-  const update = () => hint.classList.toggle('is-visible', window.scrollY < 10)
+  // "At the top" is generous: the first part of the scroll barely moves the logo
+  const update = () => hint.classList.toggle('is-visible', window.scrollY < window.innerHeight * 0.3)
   setTimeout(() => {
     update()
     window.addEventListener('scroll', update, { passive: true })
