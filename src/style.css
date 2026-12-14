@@ -229,7 +229,7 @@ body {
   justify-content: center;
   align-items: center;
   gap: 8vw;
-  padding: 30vh 0 30vh;
+  padding: 30vh 0 18vh;
   perspective: 70vw;
   perspective-origin: 50% 10%;
   width: 100%;
@@ -380,7 +380,7 @@ body {
 .contact {
   position: relative;
   /* Bottom space keeps the form clear of the fixed tagline */
-  padding: 28vh var(--pad) max(16vh, 130px);
+  padding: 17vh var(--pad) max(16vh, 130px);
 }
 .contact__inner {
   max-width: 54ch;
