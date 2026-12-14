@@ -91,6 +91,7 @@ body {
   display: flex;
   gap: 1ch;
   white-space: nowrap;
+  text-transform: uppercase;
 }
 .nav a {
   color: inherit;
@@ -116,12 +117,15 @@ body {
 }
 
 /* ---------- Tagline ---------- */
+/* Fixed to the bottom left of the screen on every part of the page */
 .tagline {
-  position: absolute;
+  position: fixed;
   left: var(--pad);
   right: var(--pad);
   bottom: var(--pad);
-  max-width: 44ch;
+  z-index: 5;
+  max-width: 60ch;
+  pointer-events: none;
 }
 .cursor {
   display: inline-block;
@@ -134,7 +138,13 @@ body {
 }
 
 /* ---------- About ---------- */
+/* --fade-y (set in main.js) is where the fixed footer text begins, measured
+   from the top of this section: the copy fades out just above it so the two
+   never overlap. */
 .about {
+  --fade-y: 100000px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(var(--fade-y) - 48px), transparent var(--fade-y));
+  mask-image: linear-gradient(to bottom, #000 calc(var(--fade-y) - 48px), transparent var(--fade-y));
   position: relative;
   overflow-x: clip; /* the sweep canvases bleed past the column */
   padding: 8vh var(--pad) 35vh;

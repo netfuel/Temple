@@ -133,6 +133,17 @@ const sweepOptions = {
 }
 
 function about() {
+  // Fade the copy out just above the fixed footer text (see .about in style.css)
+  const section = document.querySelector('.about')
+  const footer = document.querySelector('.tagline')
+  const setFade = () => {
+    const y = footer.getBoundingClientRect().top - 12 - section.getBoundingClientRect().top
+    section.style.setProperty('--fade-y', `${y}px`)
+  }
+  window.addEventListener('scroll', setFade, { passive: true })
+  window.addEventListener('resize', setFade)
+  setFade()
+
   if (reduceMotion) return
 
   // Ease the light leaks down behind the copy so it stays readable
@@ -278,10 +289,11 @@ function preloader() {
   whenReady().then(() => (ready = true))
 }
 
-/* ---------- Hero: fly through the logo on scroll ----------
-   The hero is pinned while the logo travels toward the viewer in 3D and
-   passes the camera, which goes through the circle just beside the center
-   dot. When it is gone the hero releases and the mission scrolls up. */
+/* ---------- Hero: the logo comes toward you on scroll ----------
+   The hero is pinned while the logo travels toward the viewer in 3D,
+   growing straight out from its center dot and turning transparent as it
+   nears the camera. When it is gone the hero releases and the mission
+   scrolls up. */
 function hero() {
   if (reduceMotion) return
 
@@ -291,15 +303,15 @@ function hero() {
       start: 'top top',
       end: '+=130%',
       pin: true,
-      scrub: 0.4,
+      scrub: 0.8, // eases toward the scroll position instead of snapping to it
       anticipatePin: 1,
     },
   })
 
-  tl.to('.tagline', { autoAlpha: 0, duration: 0.15, ease: 'none' }, 0)
-    // perspective is 800px (style.css), so z: 790 is just in front of the camera
-    .to('.logo__img', { z: 790, x: -14, y: 10, duration: 1, ease: 'power3.in' }, 0)
-    .to('.logo__img', { autoAlpha: 0, duration: 0.08, ease: 'none' }, 0.92)
+  // The vanishing point is the center dot and perspective is 800px (see
+  // .logo in style.css), so z: 760 is about 20x size, right at the camera
+  tl.to('.logo__img', { z: 760, duration: 1, ease: 'power2.in' }, 0)
+    .to('.logo__img', { autoAlpha: 0, duration: 1, ease: 'power1.in' }, 0)
 }
 
 // Reduced motion: no pre-loader and no animation, just show everything
