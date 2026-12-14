@@ -228,7 +228,7 @@ body {
   grid-template-columns: repeat(4, 13vw);
   justify-content: center;
   align-items: center;
-  gap: 6vw;
+  gap: 8vw;
   padding: 30vh 0 30vh;
   perspective: 70vw;
   perspective-origin: 50% 10%;
@@ -250,7 +250,7 @@ body {
 @media (max-width: 767px) {
   .gallery {
     grid-template-columns: repeat(2, 30vw);
-    gap: 8vw;
+    gap: 12vw;
     perspective: 110vw;
   }
 }
