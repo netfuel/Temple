@@ -234,6 +234,40 @@ function stage() {
   const chars = split.chars
   gsap.set(chars, { visibility: 'hidden' })
 
+  // Each word gets one of the color pairs from style.css (.color-1 ...), the
+  // same ones the nav and footer use
+  const pairs = colorClasses.map((name) => {
+    const probe = document.body.appendChild(Object.assign(document.createElement('span'), { className: name }))
+    const { color, backgroundColor } = getComputedStyle(probe)
+    probe.remove()
+    return { first: color, second: backgroundColor }
+  })
+  const pairOf = new Map()
+  split.words.forEach((word, i) => {
+    word.querySelectorAll('.type-char').forEach((char) => pairOf.set(char, pairs[i % pairs.length]))
+  })
+  const running = new Map()
+
+  // A letter lands as a solid block, the block changes color, then it
+  // clears to leave the letter in the text color
+  function showChar(char, delay) {
+    const { first, second } = pairOf.get(char)
+    running.get(char)?.kill()
+    running.set(
+      char,
+      gsap
+        .timeline({ delay })
+        .set(char, { visibility: 'visible', color: first, backgroundColor: first })
+        .set(char, { backgroundColor: second }, stepDuration)
+        .set(char, { clearProps: 'color,backgroundColor' }, stepDuration * 2),
+    )
+  }
+
+  function hideChar(char) {
+    running.get(char)?.kill()
+    gsap.set(char, { visibility: 'hidden', clearProps: 'color,backgroundColor' })
+  }
+
   const typed = { count: 0 }
   let shown = 0
   const moveText = gsap.quickTo(text, 'y', { duration: 0.25, ease: 'power2.out' })
@@ -262,9 +296,9 @@ function stage() {
   function type() {
     const count = Math.round(typed.count)
     if (count === shown) return
-    for (let i = Math.min(count, shown); i < Math.max(count, shown); i++) {
-      chars[i].style.visibility = i < count ? 'visible' : 'hidden'
-    }
+    // Letters that arrive together (a fast scroll) still land one after another
+    for (let i = shown; i < count; i++) showChar(chars[i], Math.min((i - shown) * 0.012, 0.4))
+    for (let i = count; i < shown; i++) hideChar(chars[i])
     shown = count
     layout()
   }
