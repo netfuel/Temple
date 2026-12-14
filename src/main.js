@@ -3,6 +3,7 @@ import { SplitText } from 'gsap/SplitText'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import '@fontsource/ibm-plex-mono/400.css'
 import './style.css'
+import { createAsciiSweep } from './ascii-sweep.js'
 
 import logoUrl from './assets/temple-logo.svg'
 import leaks01 from './assets/light-leaks-01.mp4'
@@ -77,13 +78,38 @@ function reveal(elements, master, at) {
   })
 }
 
-/* ---------- About: lines assemble on scroll ----------
-   Every line starts with its words justified across the full column width.
-   As the line scrolls up from the bottom of the screen the words slide
-   together into their normal positions. */
+/* ---------- About: ASCII sweep on scroll ----------
+   Each block of copy stays hidden until it scrolls into view, then a band
+   of glowing ascii characters sweeps over it and leaves the text behind. */
+const sweepOptions = {
+  duration: 3.75,
+  angle: 100,
+  band: 0.58,
+  turbulence: 1.3,
+  trail: 1.6,
+  color: '#df00b3',
+  charset: 'ascii',
+  scale: 3.5,
+  glow: 2,
+  density: 0.9,
+  softness: 0.45,
+  tint: 0.75,
+  aberration: 5,
+  flicker: 0.35,
+  spacing: 1,
+  displace: 14,
+  fade: 0.75,
+  // Lower threshold / higher brightness than the stock config: our type is
+  // small and thin, so each cell holds little ink and would otherwise only
+  // grow faint dots instead of full characters
+  threshold: 0.03,
+  contrast: 1.2,
+  brightness: 0.5,
+  invert: 0,
+}
+
 function about() {
   if (reduceMotion) return
-  const content = document.querySelector('.about__content')
 
   // Ease the light leaks down behind the copy so it stays readable
   gsap.to('.backdrop__video', {
@@ -92,44 +118,11 @@ function about() {
     scrollTrigger: { trigger: '.about', start: 'top bottom', end: 'top 40%', scrub: true },
   })
 
-  content.querySelectorAll('p').forEach((paragraph) => {
-    let tweens = []
-
-    SplitText.create(paragraph, {
-      type: 'lines, words',
-      linesClass: 'line',
-      wordsClass: 'line-word',
-      autoSplit: true, // re-split when the column width or font changes
-      onSplit(self) {
-        tweens.forEach((tween) => {
-          tween.scrollTrigger?.kill()
-          tween.kill()
-        })
-        tweens = []
-
-        const box = paragraph.getBoundingClientRect()
-
-        self.lines.forEach((line) => {
-          const words = self.words.filter((word) => line.contains(word))
-          const rects = words.map((word) => word.getBoundingClientRect())
-          const wordsWidth = rects.reduce((sum, rect) => sum + rect.width, 0)
-          const gap = words.length > 1 ? Math.max(box.width - wordsWidth, 0) / (words.length - 1) : 0
-
-          let targetLeft = 0
-          words.forEach((word, i) => {
-            gsap.set(word, { x: targetLeft - (rects[i].left - box.left) })
-            targetLeft += rects[i].width + gap
-          })
-
-          tweens.push(
-            gsap.to(words, {
-              x: 0,
-              ease: 'power2.out',
-              scrollTrigger: { trigger: line, start: 'top bottom', end: 'top 60%', scrub: 0.2 },
-            }),
-          )
-        })
-      },
+  document.fonts.ready.then(() => {
+    document.querySelectorAll('.sweep').forEach((root) => {
+      const sweep = createAsciiSweep(root, root.querySelector('.sweep__content'), sweepOptions)
+      if (!sweep) return // no WebGL2: the text simply stays visible
+      ScrollTrigger.create({ trigger: root, start: 'top 85%', once: true, onEnter: () => sweep.play() })
     })
   })
 }

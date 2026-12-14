@@ -133,6 +133,7 @@ body {
 /* ---------- About ---------- */
 .about {
   position: relative;
+  overflow-x: clip; /* the sweep canvases bleed past the column */
   padding: 20vh var(--pad) 35vh;
 }
 .about__content {
@@ -147,17 +148,12 @@ body {
   opacity: 0.55;
   margin-bottom: 1.7em;
 }
-.about__content p + p {
+/* Each block is revealed by an ASCII sweep (src/ascii-sweep.js) */
+.sweep {
+  position: relative;
+}
+.sweep + .sweep {
   margin-top: 1.7em;
-}
-/* Lines are animated word by word: words start spread across the full
-   column and close up into normal spacing as the line scrolls into view */
-.about .line {
-  width: max-content;
-  max-width: 100%;
-}
-.about .line-word {
-  will-change: transform;
 }
 
 /* ---------- Text reveal ---------- */
