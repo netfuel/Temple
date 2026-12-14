@@ -102,6 +102,7 @@ function reveal(elements, master, at) {
 
 /* ---------- Intro ---------- */
 const targets = gsap.utils.toArray('.reveal')
+const scrollTargets = gsap.utils.toArray('.reveal-scroll')
 
 // Text reveal + blinking terminal cursor, starting at `at` seconds
 function textIntro(master, at) {
@@ -601,14 +602,109 @@ function gallery() {
   })
 }
 
+/* ---------- Contact ----------
+   The footer form. Its text gets the multicolor reveal when it scrolls into
+   view. Three light checks keep bots out: a sum to answer, a hidden field
+   people never see, and a minimum time before the form can be sent. */
+const contactEndpoint = import.meta.env.VITE_CONTACT_ENDPOINT
+
+function contact() {
+  const root = document.querySelector('.contact')
+  const form = root.querySelector('.contact__form')
+  const status = root.querySelector('.contact__status')
+  const send = root.querySelector('.contact__send')
+  const sum = root.querySelector('.contact__sum')
+  let answer
+  let shownAt = 0
+
+  const challenge = () => {
+    const a = gsap.utils.random(2, 9, 1)
+    const b = gsap.utils.random(1, 9, 1)
+    answer = a + b
+    sum.textContent = `${a} + ${b} =`
+    form.elements.check.value = ''
+  }
+  challenge()
+
+  if (!reduceMotion) {
+    const fields = gsap.utils.toArray('input, textarea, .contact__sum', form).filter((el) => !el.closest('.contact__trap'))
+    const master = gsap.timeline({ paused: true })
+    reveal(gsap.utils.toArray('.reveal-scroll', root), master, 0)
+    gsap.set(fields, { opacity: 0 })
+    master.set(fields, { opacity: 1, stagger: wordStagger }, 0.3)
+    ScrollTrigger.create({
+      trigger: root.querySelector('.contact__inner'),
+      start: 'top 75%',
+      once: true,
+      onEnter: () => {
+        shownAt = performance.now()
+        master.play()
+      },
+    })
+  }
+
+  const say = (text) => {
+    status.textContent = text ? `> ${text}` : ''
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const data = Object.fromEntries(new FormData(form))
+
+    if (Number(data.check.trim()) !== answer) {
+      challenge()
+      say('wrong answer, try the new sum')
+      form.elements.check.focus()
+      return
+    }
+    // Bots: pretend it worked so they have nothing to learn from
+    if (data._honey || performance.now() - shownAt < 3000) {
+      form.reset()
+      challenge()
+      say('message sent. thank you.')
+      return
+    }
+    if (!contactEndpoint) {
+      say('sending is not set up yet')
+      return
+    }
+
+    send.disabled = true
+    say('sending...')
+    try {
+      const response = await fetch(contactEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          name: data.name,
+          email: data.email,
+          message: data.message,
+          _subject: 'Temple website message',
+          _template: 'table',
+          _captcha: 'false',
+        }),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok || String(result.success) === 'false') throw new Error(result.message || response.status)
+      form.reset()
+      say('message sent. thank you.')
+    } catch {
+      say('could not send. please try again.')
+    }
+    challenge()
+    send.disabled = false
+  })
+}
+
 // Reduced motion: no pre-loader and no animation, just show everything
 function still() {
-  gsap.set(targets, { visibility: 'visible' })
+  gsap.set([...targets, ...scrollTargets], { visibility: 'visible' })
   gsap.set(['.logo', '.cursor'], { opacity: 1 })
 }
 
 stage()
 gallery()
+contact()
 
 if (document.documentElement.classList.contains('no-preloader')) {
   document.fonts.ready.then(still)

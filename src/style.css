@@ -376,8 +376,111 @@ body {
   }
 }
 
+/* ---------- Contact (site footer) ---------- */
+.contact {
+  position: relative;
+  /* Bottom space keeps the form clear of the fixed tagline */
+  padding: 28vh var(--pad) max(16vh, 130px);
+}
+.contact__inner {
+  max-width: 54ch;
+  margin: 0 auto;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.contact__title {
+  margin: 0 0 3em;
+  font: inherit;
+  text-transform: uppercase;
+}
+.contact__form p {
+  margin: 0;
+}
+.contact__form .contact__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+  margin-bottom: 2em;
+}
+.contact__field label {
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.contact__field input,
+.contact__field textarea {
+  width: 100%;
+  padding: 0.5em 0;
+  border: 0;
+  border-bottom: 1px solid rgba(241, 241, 241, 0.35);
+  border-radius: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  caret-color: var(--fg);
+  resize: vertical;
+}
+.contact__field input:focus,
+.contact__field textarea:focus {
+  outline: none;
+  border-bottom-color: var(--fg);
+}
+.contact__form .contact__field--check {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 1ch;
+}
+.contact__field--check label {
+  white-space: nowrap;
+}
+.contact__field--check input {
+  width: 6ch;
+}
+/* Kept off screen rather than display: none, which bots look for */
+.contact__trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.contact__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2ch;
+  min-height: 1.7em;
+}
+.contact__send {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.contact__send:focus-visible {
+  outline: 1px solid var(--fg);
+  outline-offset: 4px;
+}
+.contact__send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 767px) {
+  .contact__inner {
+    font-size: 12px;
+  }
+  /* 16px stops phones zooming the page when a field is focused */
+  .contact__field input,
+  .contact__field textarea {
+    font-size: 16px;
+  }
+}
+
 /* ---------- Text reveal ---------- */
-.reveal {
+.reveal,
+.reveal-scroll {
   visibility: hidden;
 }
 .word {

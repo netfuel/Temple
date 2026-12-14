@@ -30,7 +30,7 @@
     <meta name="twitter:description" content="Cultivating community through nightlife in Memphis." />
     <meta name="twitter:image" content="%VITE_SITE_URL%/og.png" />
     <meta name="twitter:image:alt" content="The Temple logo over colorful light leaks, with the line: Cultivating community through nightlife in Memphis." />
-    <noscript><style>.reveal, .logo { visibility: visible !important; opacity: 1 !important; } .preloader { display: none !important; }</style></noscript>
+    <noscript><style>.reveal, .reveal-scroll, .logo { visibility: visible !important; opacity: 1 !important; } .preloader { display: none !important; }</style></noscript>
     <script>
       // The pre-loader plays on every load, unless the visitor prefers reduced motion
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -84,6 +84,40 @@
 
     <!-- Gallery: 20 images, added by main.js from src/assets/gallery -->
     <section class="gallery" aria-label="Gallery"></section>
+
+    <!-- Contact: the site footer. Sent by main.js to VITE_CONTACT_ENDPOINT -->
+    <section class="contact" id="contact">
+      <div class="contact__inner">
+        <h2 class="contact__title"><span class="reveal-scroll">&gt; Get in touch</span></h2>
+        <form class="contact__form">
+          <p class="contact__field">
+            <label for="contact-name"><span class="reveal-scroll">Name</span></label>
+            <input id="contact-name" name="name" type="text" autocomplete="name" required maxlength="120" />
+          </p>
+          <p class="contact__field">
+            <label for="contact-email"><span class="reveal-scroll">Email</span></label>
+            <input id="contact-email" name="email" type="email" autocomplete="email" required maxlength="200" />
+          </p>
+          <p class="contact__field">
+            <label for="contact-message"><span class="reveal-scroll">Message</span></label>
+            <textarea id="contact-message" name="message" rows="4" required maxlength="4000"></textarea>
+          </p>
+          <p class="contact__field contact__field--check">
+            <label for="contact-check"><span class="reveal-scroll">Human check:</span> <span class="contact__sum"></span></label>
+            <input id="contact-check" name="check" type="text" inputmode="numeric" autocomplete="off" required maxlength="3" />
+          </p>
+          <!-- Left empty by people; bots tend to fill it in -->
+          <p class="contact__trap" aria-hidden="true">
+            <label for="contact-website">Website</label>
+            <input id="contact-website" name="_honey" type="text" tabindex="-1" autocomplete="off" />
+          </p>
+          <p class="contact__actions">
+            <button class="contact__send" type="submit"><span class="reveal-scroll">[ Send ]</span></button>
+            <span class="contact__status" role="status" aria-live="polite"></span>
+          </p>
+        </form>
+      </div>
+    </section>
 
     <div class="preloader" aria-hidden="true">
       <div class="preloader__mask"></div>
