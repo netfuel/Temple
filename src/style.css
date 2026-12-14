@@ -382,6 +382,13 @@ body {
   /* Bottom space keeps the form clear of the fixed tagline */
   padding: 17vh var(--pad) max(16vh, 130px);
 }
+/* On wider screens the form (about 476px tall) ends up centered in the
+   window at the very end of the page */
+@media (min-width: 768px) {
+  .contact {
+    padding-bottom: max(130px, calc(50vh - 238px));
+  }
+}
 .contact__inner {
   max-width: 54ch;
   margin: 0 auto;
