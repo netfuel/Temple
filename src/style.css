@@ -236,6 +236,7 @@ body {
   overflow-x: clip;
 }
 .gallery__media {
+  position: relative;
   display: block;
   width: 100%;
   padding: 0;
@@ -244,6 +245,21 @@ body {
   cursor: pointer;
   overflow: hidden;
   border-radius: 0.3vw;
+}
+/* Color strips that flash over a photo as it appears (see gallery() in main.js) */
+.gallery__blocks,
+.gallery__blocks span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.gallery__blocks {
+  left: 0;
+  right: 0;
+}
+.gallery__blocks span {
+  width: 25.5%;
 }
 .gallery__media:focus-visible {
   outline: 1px solid var(--fg);

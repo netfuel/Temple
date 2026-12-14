@@ -537,6 +537,7 @@ function gallery() {
 
   // The images define the height of the section, wait for them
   const images = gsap.utils.toArray('img', root)
+  gsap.set(images, { opacity: 0 }) // each one appears with the color blocks below
   Promise.all(images.map((img) => img.decode().catch(() => {}))).then(() => {
     const items = gsap.utils.toArray('.gallery__item', root)
     const depths = [0, 8, 16] // vw toward the viewer; perspective is 70vw (110vw on phones)
@@ -576,6 +577,47 @@ function gallery() {
         onUpdate: update,
       },
     )
+
+    // Each image arrives like the text: vertical strips flash a solid color,
+    // switch to a second color, then clear to show the photo underneath.
+    const strips = 4
+    const stripStagger = 0.05 // short enough that all strips are lit before the first clears
+    const probe = document.createElement('span')
+    root.append(probe)
+    const pairs = colorClasses.map((name) => {
+      probe.className = name
+      const style = getComputedStyle(probe)
+      return [style.color, style.backgroundColor]
+    })
+    probe.remove()
+
+    const appear = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return
+          appear.unobserve(entry.target)
+          const media = entry.target
+          const [first, second] = pairs[Number(media.dataset.index) % pairs.length]
+          const blocks = document.createElement('span')
+          blocks.className = 'gallery__blocks'
+          blocks.innerHTML = '<span></span>'.repeat(strips)
+          media.append(blocks)
+
+          const tl = gsap.timeline({ onComplete: () => blocks.remove() })
+          ;[...blocks.children].forEach((strip, j) => {
+            const start = j * stripStagger
+            gsap.set(strip, { left: (j * 100) / strips + '%', opacity: 0 })
+            tl.set(strip, { opacity: 1, backgroundColor: first }, start)
+            tl.set(strip, { backgroundColor: second }, start + stepDuration)
+            tl.set(strip, { opacity: 0 }, start + stepDuration * 2)
+          })
+          // The photo switches on once every strip is covering it
+          tl.set(media.querySelector('img'), { opacity: 1 }, (strips - 1) * stripStagger + 0.01)
+        })
+      },
+      { threshold: 0.3 },
+    )
+    gsap.utils.toArray('.gallery__media', root).forEach((media) => appear.observe(media))
 
     // Slight mouse drift; deeper items shift more under perspective
     const xTo = gsap.quickTo(items, 'x', { duration: 0.8, ease: 'power3' })
