@@ -79,6 +79,10 @@ body {
 
 /* ---------- Nav ---------- */
 .nav {
+  position: fixed;
+  top: var(--pad);
+  right: var(--pad);
+  z-index: 5;
   display: flex;
   gap: 1ch;
   white-space: nowrap;
@@ -95,6 +99,14 @@ body {
 }
 .nav__sep {
   opacity: 0.5;
+}
+
+@media (max-width: 767px) {
+  .nav {
+    left: 0;
+    right: 0;
+    justify-content: center;
+  }
 }
 
 /* ---------- Tagline ---------- */
