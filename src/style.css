@@ -138,7 +138,7 @@ body {
   padding: 20vh var(--pad) 35vh;
 }
 .about__content {
-  max-width: 72ch;
+  max-width: 54ch;
   margin: 0 auto;
   font-size: 13px;
   line-height: 1.7;
