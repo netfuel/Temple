@@ -5,7 +5,7 @@
 
    Adapted from the Canvas UI "ASCII Sweep" component (React/WebGL): the
    fragment shader and its options are the same, but this version is plain
-   JS, reveals a single block from nothing (rather than swapping two panels),
+   JS, sweeps a single block in from nothing and out again (rather than swapping two panels),
    and keeps the page behind the text visible instead of painting a solid
    background. */
 
@@ -40,6 +40,7 @@ const DEFAULTS = {
   invert: 0,
   threshold: 0.1, // contrast above which a pixel counts as text
   fade: 0.75, // how far the text dims underneath the band
+  gain: 1, // multiplies how much ink a cell is judged to hold; raise for small, thin type
   bleed: 24, // how far the effect may draw outside the block, CSS px
 }
 
@@ -88,6 +89,7 @@ uniform float uBgLum;
 uniform float uTime;
 uniform float uLod;
 uniform float uActive;
+uniform float uGain;
 
 #define S(a, b, t) smoothstep(a, b, t)
 
@@ -216,7 +218,8 @@ void main () {
       swap);
 
     float lum = dot(cellRgb, vec3(0.299, 0.587, 0.114));
-    float ink = abs(lum - uBgLum);
+    float rawInk = abs(lum - uBgLum);
+    float ink = min(rawInk * uGain, 1.0);
     float present = S(uThreshold * 0.5, uThreshold + 0.02, ink);
 
     vec4 broadFrom = textureLod(uFrom, cellTexUv, uLod + 2.5);
@@ -225,7 +228,7 @@ void main () {
       over(broadFrom),
       over(broadTo),
       swap);
-    float detail = abs(lum - dot(broadRgb, vec3(0.299, 0.587, 0.114)));
+    float detail = abs(lum - dot(broadRgb, vec3(0.299, 0.587, 0.114))) * uGain;
     present *= mix(0.5, 1.0, S(0.01, uThreshold + 0.06, detail));
 
     present *= step(hash21(cell + 11.3), clamp(uDensity, 0.0, 1.0));
@@ -246,7 +249,7 @@ void main () {
     int pad = int(uSpacing);
     float on = glyphBit(index, ivec2(local.x - pad, local.y - pad));
 
-    vec3 contentInk = clamp(uBg + (cellRgb - uBg) / max(ink, 0.2), 0.0, 1.0);
+    vec3 contentInk = clamp(uBg + (cellRgb - uBg) / max(rawInk, 0.2), 0.0, 1.0);
     vec3 glyphColor = mix(contentInk, uInk, clamp(uTint, 0.0, 1.0));
     float level = 0.72 + 0.28 * hash21(cell * 0.91 + 7.7);
     glyphColor *= level;
@@ -319,7 +322,7 @@ function paintText(content, canvas, box, dpr) {
 
 /**
  * Prepares a sweep reveal for `content`, a block of text inside the
- * position: relative element `root`. The text is hidden until play() runs.
+ * position: relative element `root`. The text is hidden until show() runs; hide() sweeps it away again.
  * Returns null (and leaves the text visible) if WebGL2 is unavailable.
  */
 export function createAsciiSweep(root, content, options = {}) {
@@ -394,12 +397,20 @@ export function createAsciiSweep(root, content, options = {}) {
   ramp.slice(0, MAX_GLYPHS).forEach((bits, i) => (glyphs[i] = bits >>> 0))
   const glyphCount = Math.min(ramp.length, MAX_GLYPHS)
 
+  const duration = Math.max(config.duration, 0.05)
+  const ease = (t) => 1 - (1 - t) ** 3
+  const easeInverse = (p) => 1 - Math.cbrt(1 - p)
+
   let dpr = 1
-  let started = false
-  let done = false
-  let raf = 0
+  let shown = false // the state we are in, or sweeping towards
+  let sweeping = false
+  let running = false
+  let progress = 0
+  let angle = config.angle
+  let clockSet = false
   let startTime = 0
   let endTime = 0
+  let raf = 0
 
   // Size the canvas to the block and (re)capture the text layout
   function capture() {
@@ -414,17 +425,17 @@ export function createAsciiSweep(root, content, options = {}) {
     gl.generateMipmap(gl.TEXTURE_2D)
   }
 
-  function render(now, progress, active) {
+  function render(now, active) {
     const spacing = Math.round(Math.min(Math.max(config.spacing, 0), 3))
     const glyphPx = Math.max(config.scale, 0.5) * dpr
-    const radians = (config.angle * Math.PI) / 180
+    const radians = (angle * Math.PI) / 180
 
     gl.useProgram(program)
     gl.activeTexture(gl.TEXTURE0)
-    gl.bindTexture(gl.TEXTURE_2D, emptyTexture)
+    gl.bindTexture(gl.TEXTURE_2D, shown ? emptyTexture : textTexture)
     gl.uniform1i(uniforms.uFrom, 0)
     gl.activeTexture(gl.TEXTURE1)
-    gl.bindTexture(gl.TEXTURE_2D, textTexture)
+    gl.bindTexture(gl.TEXTURE_2D, shown ? textTexture : emptyTexture)
     gl.uniform1i(uniforms.uTo, 1)
 
     gl.uniform2f(uniforms.uResolution, output.width, output.height)
@@ -456,6 +467,7 @@ export function createAsciiSweep(root, content, options = {}) {
     gl.uniform1f(uniforms.uBgLum, 0)
     gl.uniform1f(uniforms.uTime, now / 1000)
     gl.uniform1f(uniforms.uActive, active)
+    gl.uniform1f(uniforms.uGain, Math.max(config.gain, 0))
 
     gl.viewport(0, 0, output.width, output.height)
     gl.clearColor(0, 0, 0, 0)
@@ -463,46 +475,76 @@ export function createAsciiSweep(root, content, options = {}) {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }
 
-  function finish() {
-    done = true
-    cancelAnimationFrame(raf)
-    window.removeEventListener('resize', capture)
-    content.style.opacity = ''
-    output.remove()
-    gl.getExtension('WEBGL_lose_context')?.loseContext()
-  }
-
   function frame(now) {
-    if (!startTime) startTime = now
-    const linear = Math.min(1, (now - startTime) / 1000 / Math.max(config.duration, 0.05))
-    const progress = 1 - (1 - linear) ** 3
-
-    let active = 1
-    if (linear >= 1) {
-      // Sweep has landed: hand over to the real text and fade the canvas out
-      if (!endTime) {
-        endTime = now
-        content.style.opacity = ''
-      }
-      active = Math.max(0, 1 - (now - endTime) / 1000 / FADE_OUT_S)
+    if (!clockSet) {
+      clockSet = true
+      startTime = now
     }
 
-    render(now, progress, active)
-    if (active <= 0) return finish()
+    let active = 1
+    if (sweeping) {
+      const linear = Math.min(1, (now - startTime) / 1000 / duration)
+      progress = ease(linear)
+      if (linear >= 1) {
+        // Sweep has landed: hand over to the real text (if revealing)
+        sweeping = false
+        progress = 1
+        endTime = now
+        if (shown) content.style.opacity = ''
+      }
+    }
+    if (!sweeping) active = Math.max(0, 1 - (now - endTime) / 1000 / FADE_OUT_S)
+
+    render(now, active)
+    if (!sweeping && active <= 0) {
+      running = false
+      output.style.visibility = 'hidden'
+      return
+    }
     raf = requestAnimationFrame(frame)
   }
 
+  // Sweep the text in (target true) or out (false). Changing direction
+  // mid-sweep turns the band around from where it is.
+  function sweepTo(target, sweepAngle = config.angle) {
+    if (target === shown) return
+    if (sweeping) {
+      progress = 1 - progress
+      angle = (angle + 180) % 360
+      startTime = performance.now() - easeInverse(progress) * duration * 1000
+      clockSet = true
+    } else {
+      progress = 0
+      angle = sweepAngle
+      clockSet = false
+      output.style.visibility = 'visible'
+      capture()
+    }
+    shown = target
+    sweeping = true
+    content.style.opacity = '0'
+    if (!running) {
+      running = true
+      raf = requestAnimationFrame(frame)
+    }
+  }
+
+  const onResize = () => running && capture()
+  window.addEventListener('resize', onResize)
+
   content.style.opacity = '0'
+  output.style.visibility = 'hidden'
   root.appendChild(output)
 
   return {
-    play() {
-      if (started || done) return
-      started = true
-      capture()
-      window.addEventListener('resize', capture)
-      raf = requestAnimationFrame(frame)
+    show: (sweepAngle) => sweepTo(true, sweepAngle),
+    hide: (sweepAngle) => sweepTo(false, sweepAngle),
+    destroy() {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', onResize)
+      content.style.opacity = ''
+      output.remove()
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
     },
-    destroy: finish,
   }
 }

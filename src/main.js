@@ -80,7 +80,8 @@ function reveal(elements, master, at) {
 
 /* ---------- About: ASCII sweep on scroll ----------
    Each block of copy stays hidden until it scrolls into view, then a band
-   of glowing ascii characters sweeps over it and leaves the text behind. */
+   of glowing ascii characters sweeps over it and leaves the text behind.
+   When the block scrolls out of view the band sweeps it away again. */
 const sweepOptions = {
   duration: 3.75,
   angle: 100,
@@ -99,13 +100,13 @@ const sweepOptions = {
   spacing: 1,
   displace: 14,
   fade: 0.75,
-  // Lower threshold / higher brightness than the stock config: our type is
-  // small and thin, so each cell holds little ink and would otherwise only
-  // grow faint dots instead of full characters
-  threshold: 0.03,
+  threshold: 0.1,
   contrast: 1.2,
-  brightness: 0.5,
+  brightness: 0,
   invert: 0,
+  // Not part of the stock component: our type is small and thin, so a cell
+  // holds far less ink than the component expects and would only grow dots
+  gain: 4,
 }
 
 function about() {
@@ -122,7 +123,19 @@ function about() {
     document.querySelectorAll('.sweep').forEach((root) => {
       const sweep = createAsciiSweep(root, root.querySelector('.sweep__content'), sweepOptions)
       if (!sweep) return // no WebGL2: the text simply stays visible
-      ScrollTrigger.create({ trigger: root, start: 'top 85%', once: true, onEnter: () => sweep.play() })
+      // Sweep in when the block enters the screen and out when it leaves,
+      // in whichever direction the page is moving
+      const up = sweepOptions.angle
+      const down = sweepOptions.angle + 180
+      ScrollTrigger.create({
+        trigger: root,
+        start: 'top 80%',
+        end: 'bottom 30%',
+        onEnter: () => sweep.show(up),
+        onLeave: () => sweep.hide(up),
+        onEnterBack: () => sweep.show(down),
+        onLeaveBack: () => sweep.hide(down),
+      })
     })
   })
 }
