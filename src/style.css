@@ -219,6 +219,42 @@ body {
   }
 }
 
+/* ---------- Gallery ---------- */
+/* A grid seen in perspective: items sit at three depths, tilt as they pass
+   and the vanishing point travels down the grid while scrolling */
+.gallery {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 13vw);
+  justify-content: center;
+  align-items: center;
+  gap: 6vw;
+  padding: 30vh 0 30vh;
+  perspective: 70vw;
+  perspective-origin: 50% 10%;
+  width: 100%;
+  overflow-x: clip;
+}
+.gallery__media {
+  overflow: hidden;
+  border-radius: 0.3vw;
+}
+.gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  .gallery {
+    grid-template-columns: repeat(2, 30vw);
+    gap: 8vw;
+    perspective: 110vw;
+  }
+}
+
 /* ---------- Text reveal ---------- */
 .reveal {
   visibility: hidden;

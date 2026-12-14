@@ -335,6 +335,90 @@ function stage() {
     .to({}, { duration: 0.1 }) // a beat at the end before the page stops
 }
 
+/* ---------- Gallery ----------
+   Comes after the stage in the scroll. Each item tilts from a random angle
+   to its opposite and its image drifts (parallax) as it crosses the screen;
+   on desktop the whole grid also leans slightly toward the mouse. */
+const galleryImages = Object.entries(
+  import.meta.glob('./assets/gallery/*.webp', { eager: true, query: '?url', import: 'default' }),
+)
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([, url]) => url)
+
+function gallery() {
+  const root = document.querySelector('.gallery')
+  root.innerHTML = galleryImages
+    .map((url) => `<div class="gallery__item"><div class="gallery__media"><img src="${url}" alt="" /></div></div>`)
+    .join('')
+  if (reduceMotion) return
+
+  // The images define the height of the section, wait for them
+  const images = gsap.utils.toArray('img', root)
+  Promise.all(images.map((img) => img.decode().catch(() => {}))).then(() => {
+    const items = gsap.utils.toArray('.gallery__item', root)
+    const depths = [0, 8, 16] // vw toward the viewer; perspective is 70vw (110vw on phones)
+
+    // Images are scaled up so the parallax never reveals an empty edge
+    gsap.set(images, { scale: 1.2 })
+
+    const timelines = items.map((item, i) => {
+      const angle = gsap.utils.random(-5, 5)
+      const depth = depths[i % depths.length]
+      gsap.set(item, { z: depth + 'vw', zIndex: depths.indexOf(depth) + 1 })
+
+      return gsap
+        .timeline({ paused: true, defaults: { ease: 'none' } })
+        .fromTo(item, { rotation: angle }, { rotation: -angle }, 0)
+        .fromTo(item.querySelector('img'), { yPercent: -10 }, { yPercent: 10 }, 0)
+    })
+
+    // Progress 0 when an item enters the screen, 0.5 when centered, 1 when it leaves
+    const update = () => {
+      const progresses = items.map((item) => {
+        const rect = item.getBoundingClientRect()
+        const half = item.offsetHeight / 2
+        return gsap.utils.mapRange(window.innerHeight + half, -half, 0, 1, rect.top + rect.height / 2)
+      })
+      timelines.forEach((tl, i) => tl.progress(progresses[i]))
+    }
+
+    // The vanishing point travels down the grid while scrolling
+    gsap.fromTo(
+      root,
+      { perspectiveOrigin: '50% 10%' },
+      {
+        perspectiveOrigin: '50% 90%',
+        ease: 'none',
+        scrollTrigger: { trigger: root, start: 'top bottom', end: 'bottom bottom', scrub: true, onRefresh: update },
+        onUpdate: update,
+      },
+    )
+
+    // Slight mouse drift; deeper items shift more under perspective
+    const xTo = gsap.quickTo(items, 'x', { duration: 0.8, ease: 'power3' })
+    const yTo = gsap.quickTo(items, 'y', { duration: 0.8, ease: 'power3' })
+    gsap.matchMedia().add('(min-width: 767px)', () => {
+      const onMove = (e) => {
+        xTo((e.clientX / window.innerWidth * 2 - 1) * 30)
+        yTo((e.clientY / window.innerHeight * 2 - 1) * 30)
+      }
+      const onLeave = () => {
+        xTo(0)
+        yTo(0)
+      }
+      window.addEventListener('mousemove', onMove)
+      document.documentElement.addEventListener('mouseleave', onLeave)
+      return () => {
+        window.removeEventListener('mousemove', onMove)
+        document.documentElement.removeEventListener('mouseleave', onLeave)
+        onLeave()
+      }
+    })
+
+    ScrollTrigger.refresh()
+  })
+}
+
 // Reduced motion: no pre-loader and no animation, just show everything
 function still() {
   gsap.set(targets, { visibility: 'visible' })
@@ -342,6 +426,7 @@ function still() {
 }
 
 stage()
+gallery()
 
 if (document.documentElement.classList.contains('no-preloader')) {
   document.fonts.ready.then(still)
