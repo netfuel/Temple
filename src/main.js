@@ -82,12 +82,6 @@ function reveal(elements, master, at) {
    As the line scrolls up from the bottom of the screen the words slide
    together into their normal positions. */
 function about() {
-  ScrollTrigger.create({
-    trigger: '.about',
-    start: 'top 80px',
-    toggleClass: { targets: '.nav', className: 'is-stuck' },
-  })
-
   if (reduceMotion) return
   const content = document.querySelector('.about__content')
 

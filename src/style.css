@@ -87,11 +87,6 @@ body {
   gap: 1ch;
   white-space: nowrap;
 }
-/* Once the hero has scrolled away the nav gets a solid backing so the
-   copy passes behind it instead of colliding with it */
-.nav.is-stuck {
-  background: var(--bg);
-}
 .nav a {
   color: inherit;
   text-decoration: none;
@@ -107,7 +102,10 @@ body {
 }
 
 @media (max-width: 767px) {
+  /* On small screens the nav scrolls away with the hero so the copy
+     never runs underneath it */
   .nav {
+    position: absolute;
     left: 0;
     right: 0;
     justify-content: center;
