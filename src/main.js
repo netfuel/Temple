@@ -366,11 +366,11 @@ const galleryAlts = [
   'A disco ball and bunting above a dark dance floor',
   'A red room with a Sauna projection and a disco ball',
   'Dancers in green fog under a disco ball',
-  'A DJ silhouetted by red beams',
   'A DJ playing outdoors in the daytime',
   'A stage draped in orange streamers',
   'A cheering crowd seen from the DJ booth',
   'A crowd facing pink stage lights',
+  'A long line outside Nocturnal at night, in black and white',
 ]
 
 // Enlarged view: three slides (previous, current, next) sit side by side and
