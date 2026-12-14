@@ -149,7 +149,7 @@ body {
 }
 .mission__title {
   font: inherit;
-  text-transform: lowercase;
+  text-transform: uppercase;
   opacity: 0.55;
   margin-bottom: 1.7em;
 }
