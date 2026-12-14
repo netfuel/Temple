@@ -339,17 +339,199 @@ function stage() {
    Comes after the stage in the scroll. Each item tilts from a random angle
    to its opposite and its image drifts (parallax) as it crosses the screen;
    on desktop the whole grid also leans slightly toward the mouse. */
-const galleryImages = Object.entries(
+const globUrls = (modules) =>
+  Object.entries(modules)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, url]) => url)
+const galleryThumbs = globUrls(
   import.meta.glob('./assets/gallery/*.webp', { eager: true, query: '?url', import: 'default' }),
 )
-  .sort(([a], [b]) => a.localeCompare(b))
-  .map(([, url]) => url)
+const galleryFull = globUrls(
+  import.meta.glob('./assets/gallery/full/*.webp', { eager: true, query: '?url', import: 'default' }),
+)
+const galleryAlts = [
+  'Purple and red lasers over a dance floor',
+  'A crowd waving pink balloons',
+  'A disco ball hanging in a tree',
+  'Purple lasers under a neon Sauna sign',
+  'A crowd with hands up, seen from behind the DJ booth',
+  'A daytime party under rainbow balloons and a disco ball',
+  'A crowd silhouetted in fog, in black and white',
+  'A red heart-shaped Sauna sign',
+  'People dancing under bright blue lights',
+  'A crowd dancing outdoors at Sauna Pride',
+  'A DJ at the decks in blue light',
+  'Hands raised under blue stage lights',
+  'A disco ball and bunting above a dark dance floor',
+  'A red room with a Sauna projection and a disco ball',
+  'Dancers in green fog under a disco ball',
+  'A DJ silhouetted by red beams',
+  'A DJ playing outdoors in the daytime',
+  'A stage draped in orange streamers',
+  'A cheering crowd seen from the DJ booth',
+  'A crowd facing pink stage lights',
+]
+
+// Enlarged view: three slides (previous, current, next) sit side by side and
+// follow the finger; letting go past the threshold slides to the neighbour.
+function lightbox() {
+  const total = galleryFull.length
+  const pad = (n) => String(n).padStart(2, '0')
+  const el = document.createElement('div')
+  el.className = 'lightbox'
+  el.hidden = true
+  el.setAttribute('role', 'dialog')
+  el.setAttribute('aria-modal', 'true')
+  el.setAttribute('aria-label', 'Photo gallery')
+  el.innerHTML = `
+    <div class="lightbox__track">
+      ${'<div class="lightbox__slide"><img alt="" draggable="false" /></div>'.repeat(3)}
+    </div>
+    <p class="lightbox__count" aria-live="polite"></p>
+    <button class="lightbox__close" type="button">close</button>
+    <button class="lightbox__arrow lightbox__arrow--prev" type="button" aria-label="Previous photo">&lt;</button>
+    <button class="lightbox__arrow lightbox__arrow--next" type="button" aria-label="Next photo">&gt;</button>`
+  document.body.append(el)
+
+  const track = el.querySelector('.lightbox__track')
+  const count = el.querySelector('.lightbox__count')
+  const closeButton = el.querySelector('.lightbox__close')
+  let slides = gsap.utils.toArray('.lightbox__slide', el) // [previous, current, next]
+  let index = 0
+  let busy = false
+  let opener = null
+  const speed = reduceMotion ? 0 : 1
+
+  const wrap = (i) => (i + total) % total
+  const fill = (slide, i) => {
+    const img = slide.querySelector('img')
+    const url = galleryFull[wrap(i)]
+    if (img.getAttribute('src') !== url) img.src = url
+    img.alt = galleryAlts[wrap(i)] || ''
+  }
+  const layout = () => {
+    slides.forEach((slide, role) => {
+      fill(slide, index + role - 1)
+      gsap.set(slide, { xPercent: (role - 1) * 100 })
+      slide.setAttribute('aria-hidden', role === 1 ? 'false' : 'true')
+    })
+    gsap.set(track, { x: 0 })
+    count.textContent = `${pad(index + 1)} / ${pad(total)}`
+  }
+
+  const go = (dir) => {
+    if (busy || el.hidden) return
+    busy = true
+    gsap.to(track, {
+      x: -dir * window.innerWidth,
+      duration: 0.4 * speed,
+      ease: 'power3.out',
+      onComplete: () => {
+        index = wrap(index + dir)
+        // Recycle the slide that went off the far side
+        if (dir > 0) slides.push(slides.shift())
+        else slides.unshift(slides.pop())
+        layout()
+        busy = false
+      },
+    })
+  }
+
+  const open = (i, from) => {
+    index = i
+    opener = from
+    slides.forEach((slide) => slide.querySelector('img').removeAttribute('src'))
+    layout()
+    el.hidden = false
+    document.documentElement.classList.add('lightbox-open')
+    gsap.killTweensOf(el)
+    gsap.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 * speed, ease: 'power2.out' })
+    gsap.fromTo(slides[1], { scale: 0.94 }, { scale: 1, duration: 0.5 * speed, ease: 'power3.out' })
+    closeButton.focus({ preventScroll: true })
+  }
+  const close = () => {
+    if (el.hidden) return
+    document.documentElement.classList.remove('lightbox-open')
+    gsap.to(el, {
+      autoAlpha: 0,
+      duration: 0.25 * speed,
+      ease: 'power2.in',
+      onComplete: () => {
+        el.hidden = true
+        busy = false
+      },
+    })
+    opener?.focus({ preventScroll: true })
+  }
+
+  closeButton.addEventListener('click', close)
+  el.querySelector('.lightbox__arrow--prev').addEventListener('click', () => go(-1))
+  el.querySelector('.lightbox__arrow--next').addEventListener('click', () => go(1))
+
+  // Swipe (touch) or drag (mouse)
+  let drag = null
+  track.addEventListener('pointerdown', (e) => {
+    if (busy || (e.pointerType === 'mouse' && e.button !== 0)) return
+    drag = { id: e.pointerId, x: e.clientX, dx: 0, t: performance.now(), onImage: e.target.tagName === 'IMG' }
+    track.setPointerCapture(e.pointerId)
+  })
+  track.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return
+    drag.dx = e.clientX - drag.x
+    gsap.set(track, { x: drag.dx })
+  })
+  const release = (e) => {
+    if (!drag || e.pointerId !== drag.id) return
+    const { dx, t, onImage } = drag
+    drag = null
+    const fast = Math.abs(dx) / (performance.now() - t) > 0.5 && Math.abs(dx) > 24
+    if (Math.abs(dx) > Math.min(110, window.innerWidth * 0.18) || fast) go(dx < 0 ? 1 : -1)
+    else {
+      gsap.to(track, { x: 0, duration: 0.3 * speed, ease: 'power3.out' })
+      // A plain tap beside the photo closes the view
+      if (e.type === 'pointerup' && Math.abs(dx) < 6 && !onImage) close()
+    }
+  }
+  track.addEventListener('pointerup', release)
+  track.addEventListener('pointercancel', release)
+
+  // The page behind stays where it is
+  el.addEventListener('wheel', (e) => e.preventDefault(), { passive: false })
+  el.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false })
+  window.addEventListener('keydown', (e) => {
+    if (el.hidden) return
+    if (e.key === 'Escape') close()
+    else if (e.key === 'ArrowRight') go(1)
+    else if (e.key === 'ArrowLeft') go(-1)
+    else if (e.key === 'Tab') {
+      // Keep focus on the viewer's own buttons
+      const buttons = [...el.querySelectorAll('button')].filter((b) => b.offsetParent)
+      const at = buttons.indexOf(document.activeElement)
+      e.preventDefault()
+      buttons[(at + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus()
+    } else if ([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+      if (e.key !== ' ' || document.activeElement.tagName !== 'BUTTON') e.preventDefault()
+    }
+  })
+
+  return open
+}
 
 function gallery() {
   const root = document.querySelector('.gallery')
-  root.innerHTML = galleryImages
-    .map((url) => `<div class="gallery__item"><div class="gallery__media"><img src="${url}" alt="" /></div></div>`)
+  const total = galleryThumbs.length
+  root.innerHTML = galleryThumbs
+    .map(
+      (url, i) =>
+        `<div class="gallery__item"><button class="gallery__media" type="button" data-index="${i}" aria-label="Enlarge photo ${i + 1} of ${total}: ${galleryAlts[i] || ''}"><img src="${url}" alt="" /></button></div>`,
+    )
     .join('')
+
+  const open = lightbox()
+  root.addEventListener('click', (e) => {
+    const button = e.target.closest('.gallery__media')
+    if (button) open(Number(button.dataset.index), button)
+  })
   if (reduceMotion) return
 
   // The images define the height of the section, wait for them
