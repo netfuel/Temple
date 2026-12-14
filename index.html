@@ -6,7 +6,15 @@
     <meta name="theme-color" content="#000000" />
     <meta name="description" content="Temple is a nightlife and community space in Memphis, Tennessee." />
     <title>Temple — Memphis, Tennessee</title>
-    <noscript><style>.reveal, .logo { visibility: visible !important; opacity: 1 !important; }</style></noscript>
+    <noscript><style>.reveal, .logo { visibility: visible !important; opacity: 1 !important; } .preloader { display: none !important; }</style></noscript>
+    <script>
+      // Pre-loader plays once per session; skip it before first paint on later loads
+      try {
+        if (sessionStorage.getItem('temple:loaded') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.classList.add('no-preloader')
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div class="backdrop" aria-hidden="true">
@@ -33,6 +41,11 @@
         <span class="reveal">a nightlife and community space in memphis, tennessee.</span><span class="cursor" aria-hidden="true"></span>
       </p>
     </main>
+
+    <div class="preloader" aria-hidden="true">
+      <div class="preloader__mask"></div>
+      <div class="preloader__dot"></div>
+    </div>
 
     <script type="module" src="/src/main.js"></script>
   </body>

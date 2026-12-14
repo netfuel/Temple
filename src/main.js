@@ -76,27 +76,135 @@ function reveal(elements, master, at) {
   })
 }
 
-function intro() {
-  const targets = gsap.utils.toArray('.reveal')
+/* ---------- Intro ---------- */
+const targets = gsap.utils.toArray('.reveal')
 
-  if (reduceMotion) {
-    gsap.set(targets, { visibility: 'visible' })
-    gsap.set(['.logo', '.cursor'], { opacity: 1 })
-    return
-  }
-
-  const master = gsap.timeline({ delay: 0.3 })
-
-  // Logo flickers on in hard steps, like the text
-  master.to('.logo', { opacity: 1, duration: 0.5, ease: 'steps(4)' }, 0)
-
-  reveal(targets, master, 0.6)
-
-  // Terminal cursor: appears after the last word, then blinks
+// Text reveal + blinking terminal cursor, starting at `at` seconds
+function textIntro(master, at) {
+  reveal(targets, master, at)
   master.set('.cursor', { opacity: 1 })
   master.add(() => {
     gsap.to('.cursor', { opacity: 0, duration: 1, ease: 'steps(1)', repeat: -1, yoyo: true })
   })
 }
 
-document.fonts.ready.then(intro)
+/* ---------- Pre-loader ----------
+   A small dot bounces in place where the logo's center dot will be. Once the
+   videos and font are ready it settles, and a circular mask expands from it
+   to reveal the logo and the page. Plays once per session. */
+const SESSION_KEY = 'temple:loaded'
+// Center dot of the logo, in the SVG's 1200 x 1418 coordinate space
+const LOGO_DOT = { x: 595, y: 603, d: 46, w: 1200, h: 1418 }
+
+function whenReady() {
+  const videoReady = (video) =>
+    video.readyState >= 3
+      ? Promise.resolve()
+      : new Promise((resolve) => {
+          video.addEventListener('canplay', resolve, { once: true })
+          video.addEventListener('error', resolve, { once: true })
+        })
+  const img = document.querySelector('.logo__img')
+  const assets = Promise.all([
+    document.fonts.ready,
+    img.decode().catch(() => {}),
+    ...[...document.querySelectorAll('.backdrop__video')].map(videoReady),
+  ])
+  // Never hold the page hostage on a slow connection
+  const timeout = new Promise((resolve) => setTimeout(resolve, 6000))
+  return Promise.race([assets, timeout]).then(() => document.fonts.ready)
+}
+
+function preloader() {
+  const root = document.querySelector('.preloader')
+  const mask = root.querySelector('.preloader__mask')
+  const dot = root.querySelector('.preloader__dot')
+  const img = document.querySelector('.logo__img')
+  const origin = { x: 0, y: 0 }
+
+  // Line the pre-loader dot up with the dot inside the logo
+  function place() {
+    const rect = img.getBoundingClientRect()
+    origin.x = rect.left + (LOGO_DOT.x / LOGO_DOT.w) * rect.width
+    origin.y = rect.top + (LOGO_DOT.y / LOGO_DOT.h) * rect.height
+    const d = (LOGO_DOT.d / LOGO_DOT.w) * rect.width
+    gsap.set(dot, { left: origin.x, top: origin.y, width: d, height: d, margin: 0, xPercent: -50, yPercent: -50 })
+    mask.style.setProperty('--x', `${origin.x}px`)
+    mask.style.setProperty('--y', `${origin.y}px`)
+  }
+  place()
+  window.addEventListener('resize', place)
+
+  gsap.set('.logo', { opacity: 1 }) // hidden behind the mask until the reveal
+
+  let ready = false
+  let bounces = 0
+  const minBounces = 3
+  const height = 44
+
+  const hop = (h) =>
+    gsap
+      .timeline()
+      .to(dot, { y: -h, duration: 0.3 * Math.sqrt(h / height), ease: 'power2.out' })
+      .to(dot, { y: 0, duration: 0.3 * Math.sqrt(h / height), ease: 'power2.in' })
+
+  function loop() {
+    if (ready && bounces >= minBounces) return settle()
+    bounces++
+    hop(height).eventCallback('onComplete', loop)
+  }
+
+  // Two decaying bounces, then rest
+  function settle() {
+    gsap
+      .timeline({ onComplete: open })
+      .add(hop(height * 0.45))
+      .add(hop(height * 0.15))
+      .to({}, { duration: 0.25 })
+  }
+
+  function open() {
+    const { innerWidth: w, innerHeight: h } = window
+    const radius = Math.hypot(Math.max(origin.x, w - origin.x), Math.max(origin.y, h - origin.y)) + 2
+    const hole = { r: 0 }
+    const master = gsap.timeline({
+      onComplete: () => {
+        window.removeEventListener('resize', place)
+        root.remove()
+      },
+    })
+    master.to(hole, {
+      r: radius,
+      duration: 1.6,
+      ease: 'power3.inOut',
+      onUpdate: () => mask.style.setProperty('--r', `${hole.r}px`),
+    })
+    textIntro(master, 0.9)
+    try {
+      sessionStorage.setItem(SESSION_KEY, '1')
+    } catch (e) {}
+  }
+
+  gsap.from(dot, { scale: 0, duration: 0.2, ease: 'back.out(3)' })
+  loop()
+  whenReady().then(() => (ready = true))
+}
+
+function intro() {
+  if (reduceMotion) {
+    gsap.set(targets, { visibility: 'visible' })
+    gsap.set(['.logo', '.cursor'], { opacity: 1 })
+    return
+  }
+
+  // Later loads in the same session: logo flickers on in hard steps, like the text
+  const master = gsap.timeline({ delay: 0.3 })
+  master.to('.logo', { opacity: 1, duration: 0.5, ease: 'steps(4)' }, 0)
+  textIntro(master, 0.6)
+}
+
+if (document.documentElement.classList.contains('no-preloader')) {
+  document.fonts.ready.then(intro)
+} else {
+  preloader()
+}

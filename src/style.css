@@ -3,6 +3,7 @@
   --fg: #f1f1f1;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --pad: clamp(16px, 2.5vw, 32px);
+  --logo-w: clamp(96px, 16vh, 148px);
 }
 
 * {
@@ -53,7 +54,13 @@ body {
   place-items: center;
   padding: var(--pad);
 }
+/* Positioned so the dot in the middle of the logo sits at the exact
+   center of the page (the dot is 603/1200 of the logo width from its top). */
 .landing__center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, calc(var(--logo-w) * -603 / 1200));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -66,7 +73,7 @@ body {
 }
 .logo__img {
   display: block;
-  width: clamp(96px, 16vh, 148px);
+  width: var(--logo-w);
   height: auto;
 }
 
@@ -123,3 +130,34 @@ body {
 .color-3 { color: #ff7a1a; background-color: #b3122b; }
 .color-4 { color: #b6ffcf; background-color: #1fa35c; }
 .color-5 { color: #f3a8ff; background-color: #6a1fd6; }
+
+/* ---------- Pre-loader ---------- */
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+.no-preloader .preloader {
+  display: none;
+}
+/* Black sheet with a circular hole (radius --r) centered on the logo dot */
+.preloader__mask {
+  --x: 50%;
+  --y: 50%;
+  --r: 0px;
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  -webkit-mask-image: radial-gradient(circle at var(--x) var(--y), transparent var(--r), #000 calc(var(--r) + 1px));
+  mask-image: radial-gradient(circle at var(--x) var(--y), transparent var(--r), #000 calc(var(--r) + 1px));
+}
+.preloader__dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #fff;
+}
