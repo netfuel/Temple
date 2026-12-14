@@ -33,12 +33,13 @@ const wordStagger = 0.12 // delay between each word
 const colorClasses = ['color-1', 'color-2', 'color-3', 'color-4', 'color-5']
 
 // The 3 steps for each letter of a word, staggered along the word
-function charSteps(tl, { chars, first, second, hidden, finalColor }) {
+function charSteps(tl, { chars, first, second }) {
   chars.forEach((char, j) => {
     const start = j * letterStagger
     tl.set(char, { opacity: 1, color: first, backgroundColor: first }, start)
     tl.set(char, { backgroundColor: second }, start + stepDuration)
-    tl.set(char, { backgroundColor: hidden, color: finalColor }, start + stepDuration * 2)
+    // Clearing the inline colors leaves the letter in whatever color the page gives it
+    tl.set(char, { clearProps: 'color,backgroundColor' }, start + stepDuration * 2)
   })
   return tl
 }
@@ -54,21 +55,20 @@ function reveal(elements, master, at) {
       wordsClass: 'word',
       charsClass: 'char',
     })
-    const finalColor = getComputedStyle(el).color
     const words = []
 
     split.words.forEach((word) => {
-      // Read the color pair from CSS, then clear the word bg so it stays invisible
-      word.classList.add(colorClasses[wordIndex % colorClasses.length])
+      // Read the color pair from CSS, then take the class off again so the
+      // word itself keeps the normal text color
+      const colorClass = colorClasses[wordIndex % colorClasses.length]
+      word.classList.add(colorClass)
       const style = getComputedStyle(word)
       const first = style.color
       const second = style.backgroundColor
-      word.style.backgroundColor = 'transparent'
-      const [r, g, b] = gsap.utils.splitColor(second)
-      const hidden = `rgba(${r}, ${g}, ${b}, 0)`
+      word.classList.remove(colorClass)
 
       const chars = split.chars.filter((char) => word.contains(char))
-      const data = { chars, first, second, hidden, finalColor }
+      const data = { chars, first, second }
       words.push(data)
       gsap.set(chars, { opacity: 0, color: first, backgroundColor: first })
       gsap.set(word, { yPercent: -20 })
@@ -286,11 +286,15 @@ function stage() {
     const top = target.top - box.top
     gsap.set(cursor, { x: left, y: top })
 
+    // Bounds come from the mission's own box. On phones the pinned stage keeps
+    // the height it had when the browser toolbar was showing, so it can be
+    // shorter than the window.
     const styles = getComputedStyle(mission)
+    const height = mission.offsetHeight
     const topBound = parseFloat(styles.getPropertyValue('--top'))
-    const bottomBound = window.innerHeight - parseFloat(styles.getPropertyValue('--bottom'))
+    const bottomBound = height - parseFloat(styles.getPropertyValue('--bottom'))
     const typedHeight = top + target.height
-    const centered = window.innerHeight / 2 - typedHeight / 2
+    const centered = height / 2 - typedHeight / 2
     const y = typedHeight > bottomBound - topBound ? bottomBound - typedHeight : Math.max(centered, topBound)
     if (immediate) gsap.set(text, { y })
     else moveText(y)
@@ -308,11 +312,15 @@ function stage() {
 
   function measure() {
     // Keep the copy clear of the fixed footer text
-    mission.style.setProperty('--bottom', `${window.innerHeight - footer.getBoundingClientRect().top + 16}px`)
+    const overlap = Math.max(0, mission.getBoundingClientRect().bottom - footer.getBoundingClientRect().top)
+    mission.style.setProperty('--bottom', `${overlap + 16}px`)
     layout(true)
   }
   measure()
   ScrollTrigger.addEventListener('refresh', measure)
+  // Phone toolbars resize the window without a ScrollTrigger refresh
+  window.addEventListener('resize', measure)
+  window.visualViewport?.addEventListener('resize', measure)
 
   // One unit of timeline = one screen height of scrolling
   const tl = gsap.timeline({
@@ -324,16 +332,29 @@ function stage() {
       scrub: 0.8, // eases toward the scroll position instead of snapping to it
       anticipatePin: 1,
     },
+    onUpdate: swapCursor,
   })
+
+  // The cursor jumps from the footer to the middle of the screen once the
+  // logo has gone. Set directly from the timeline position, so it can never
+  // be left showing in the wrong place.
+  const footerCursor = document.querySelector('.tagline .cursor')
+  let typing
+  function swapCursor() {
+    const now = tl.time() >= 1.35
+    if (now === typing) return
+    typing = now
+    cursor.style.visibility = now ? 'visible' : 'hidden'
+    footerCursor.style.visibility = now ? 'hidden' : ''
+  }
+  swapCursor()
 
   // 1. The vanishing point is the center dot and perspective is 800px (see
   //    .logo in style.css), so z: 760 is about 20x size, right at the camera
   tl.to('.logo__img', { z: 760, duration: 1.3, ease: 'power2.in' }, 0)
     .to('.logo__img', { autoAlpha: 0, duration: 1.3, ease: 'power1.in' }, 0)
-    // 2. The cursor jumps from the footer to the middle of the screen
+    // 2. The mission types out from the middle of the screen
     .to('.backdrop__video', { opacity: 0.4, duration: 0.5, ease: 'none' }, 1)
-    .set('.tagline .cursor', { visibility: 'hidden' }, 1.35)
-    .set(cursor, { visibility: 'visible' }, 1.35)
     .to(typed, { count: chars.length, duration: 3.2, ease: 'none', onUpdate: type }, 1.5)
     .to({}, { duration: 0.1 }) // a beat at the end before the page stops
 }
@@ -762,12 +783,23 @@ function still() {
   scrollHint()
 }
 
-stage()
-gallery()
-contact()
+/* ---------- Start ----------
+   Everything above measures the page and reads colors from the stylesheet, so
+   wait until it has been applied. Some phone browsers run this script first. */
+function start() {
+  stage()
+  gallery()
+  contact()
 
-if (document.documentElement.classList.contains('no-preloader')) {
-  document.fonts.ready.then(still)
-} else {
-  preloader()
+  if (document.documentElement.classList.contains('no-preloader')) {
+    document.fonts.ready.then(still)
+  } else {
+    preloader()
+  }
 }
+
+const stylesApplied = () => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() !== ''
+;(function whenStyled() {
+  if (stylesApplied()) start()
+  else requestAnimationFrame(whenStyled)
+})()
