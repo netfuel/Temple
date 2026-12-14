@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- Source for the social share cards. Rendered to public/ by `npm run og`.
+     Size comes from the viewport: 1200x630 (link card) or 1200x1200 (square). -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      @font-face {
+        font-family: 'IBM Plex Mono';
+        src: url('../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        position: relative;
+        overflow: hidden;
+        background: #000 url('backdrop.jpg') center / cover no-repeat;
+        color: #f1f1f1;
+        font: 400 26px/1.45 'IBM Plex Mono', monospace;
+        letter-spacing: 0.02em;
+        -webkit-font-smoothing: antialiased;
+      }
+      /* Same construction as the site: the logo's dot sits at the exact center */
+      .logo {
+        --w: 250px;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: var(--w);
+        transform: translate(calc(var(--w) * -595 / 1200), calc(var(--w) * -603 / 1200));
+      }
+      .line {
+        position: absolute;
+        left: 48px;
+        right: 48px;
+        bottom: 40px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 48px;
+      }
+      .tagline { max-width: 34ch; }
+      .cursor {
+        display: inline-block;
+        width: 1ch;
+        height: 1.45em;
+        margin-left: 0.5ch;
+        vertical-align: bottom;
+        background: #f1f1f1;
+      }
+      .place { opacity: 0.6; white-space: nowrap; }
+      @media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 1/1) {
+        .logo { --w: 340px; }
+        .line { flex-direction: column; align-items: flex-start; gap: 8px; bottom: 48px; }
+      }
+    </style>
+  </head>
+  <body>
+    <img class="logo" src="../src/assets/temple-logo.svg" alt="" />
+    <div class="line">
+      <p class="tagline">Cultivating community through nightlife in Memphis.<span class="cursor"></span></p>
+      <p class="place">memphis, tennessee</p>
+    </div>
+  </body>
+</html>
