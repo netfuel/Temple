@@ -7,8 +7,8 @@ const { chromium } = require('playwright')
 
 const root = path.join(__dirname, '..')
 const cards = [
-  { file: 'og.png', width: 1200, height: 630 },
-  { file: 'og-square.png', width: 1200, height: 1200 },
+  { file: 'og.jpg', width: 1200, height: 630 },
+  { file: 'og-square.jpg', width: 1200, height: 1200 },
 ]
 
 ;(async () => {
@@ -16,8 +16,8 @@ const cards = [
   for (const { file, width, height } of cards) {
     const page = await browser.newPage({ viewport: { width, height } })
     await page.goto(pathToFileURL(path.join(root, 'og/card.html')).href)
-    await page.evaluate(() => document.fonts.ready)
-    await page.screenshot({ path: path.join(root, 'public', file) })
+    await page.waitForFunction(() => document.querySelector('.logo').complete)
+    await page.screenshot({ path: path.join(root, 'public', file), type: 'jpeg', quality: 90 })
     await page.close()
     console.log(`public/${file} ${width}x${height}`)
   }
