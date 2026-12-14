@@ -1,5 +1,6 @@
 import gsap from 'gsap'
 import { SplitText } from 'gsap/SplitText'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import '@fontsource/ibm-plex-mono/400.css'
 import './style.css'
 
@@ -7,7 +8,7 @@ import logoUrl from './assets/temple-logo.svg'
 import leaks01 from './assets/light-leaks-01.mp4'
 import leaks02 from './assets/light-leaks-02.mp4'
 
-gsap.registerPlugin(SplitText)
+gsap.registerPlugin(SplitText, ScrollTrigger)
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -76,6 +77,69 @@ function reveal(elements, master, at) {
   })
 }
 
+/* ---------- About: lines assemble on scroll ----------
+   Every line starts with its words justified across the full column width.
+   As the line scrolls up from the bottom of the screen the words slide
+   together into their normal positions. */
+function about() {
+  ScrollTrigger.create({
+    trigger: '.about',
+    start: 'top 80px',
+    toggleClass: { targets: '.nav', className: 'is-stuck' },
+  })
+
+  if (reduceMotion) return
+  const content = document.querySelector('.about__content')
+
+  // Ease the light leaks down behind the copy so it stays readable
+  gsap.to('.backdrop__video', {
+    opacity: 0.4,
+    ease: 'none',
+    scrollTrigger: { trigger: '.about', start: 'top bottom', end: 'top 40%', scrub: true },
+  })
+
+  content.querySelectorAll('p').forEach((paragraph) => {
+    let tweens = []
+
+    SplitText.create(paragraph, {
+      type: 'lines, words',
+      linesClass: 'line',
+      wordsClass: 'line-word',
+      autoSplit: true, // re-split when the column width or font changes
+      onSplit(self) {
+        tweens.forEach((tween) => {
+          tween.scrollTrigger?.kill()
+          tween.kill()
+        })
+        tweens = []
+
+        const box = paragraph.getBoundingClientRect()
+
+        self.lines.forEach((line) => {
+          const words = self.words.filter((word) => line.contains(word))
+          const rects = words.map((word) => word.getBoundingClientRect())
+          const wordsWidth = rects.reduce((sum, rect) => sum + rect.width, 0)
+          const gap = words.length > 1 ? Math.max(box.width - wordsWidth, 0) / (words.length - 1) : 0
+
+          let targetLeft = 0
+          words.forEach((word, i) => {
+            gsap.set(word, { x: targetLeft - (rects[i].left - box.left) })
+            targetLeft += rects[i].width + gap
+          })
+
+          tweens.push(
+            gsap.to(words, {
+              x: 0,
+              ease: 'power2.out',
+              scrollTrigger: { trigger: line, start: 'top bottom', end: 'top 60%', scrub: 0.2 },
+            }),
+          )
+        })
+      },
+    })
+  })
+}
+
 /* ---------- Intro ---------- */
 const targets = gsap.utils.toArray('.reveal')
 
@@ -132,6 +196,8 @@ function preloader() {
     mask.style.setProperty('--x', `${origin.x}px`)
     mask.style.setProperty('--y', `${origin.y}px`)
   }
+  history.scrollRestoration = 'manual'
+  window.scrollTo(0, 0)
   place()
   window.addEventListener('resize', place)
 
@@ -171,6 +237,7 @@ function preloader() {
       onComplete: () => {
         window.removeEventListener('resize', place)
         root.remove()
+        document.documentElement.classList.remove('preloading')
       },
     })
     master.to(hole, {
@@ -202,6 +269,8 @@ function intro() {
   master.to('.logo', { opacity: 1, duration: 0.5, ease: 'steps(4)' }, 0)
   textIntro(master, 0.6)
 }
+
+about()
 
 if (document.documentElement.classList.contains('no-preloader')) {
   document.fonts.ready.then(intro)

@@ -14,9 +14,8 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-html,
-body {
-  height: 100%;
+html.preloading {
+  overflow: hidden;
 }
 
 body {
@@ -24,7 +23,7 @@ body {
   color: var(--fg);
   font: 400 12px/1.5 var(--font-mono);
   letter-spacing: 0.02em;
-  overflow: hidden;
+  overflow-x: hidden;
 }
 
 /* ---------- Video backdrop ---------- */
@@ -80,12 +79,18 @@ body {
 /* ---------- Nav ---------- */
 .nav {
   position: fixed;
-  top: var(--pad);
-  right: var(--pad);
+  top: 0;
+  right: 0;
+  padding: var(--pad);
   z-index: 5;
   display: flex;
   gap: 1ch;
   white-space: nowrap;
+}
+/* Once the hero has scrolled away the nav gets a solid backing so the
+   copy passes behind it instead of colliding with it */
+.nav.is-stuck {
+  background: var(--bg);
 }
 .nav a {
   color: inherit;
@@ -125,6 +130,36 @@ body {
   vertical-align: bottom;
   background: var(--fg);
   opacity: 0;
+}
+
+/* ---------- About ---------- */
+.about {
+  position: relative;
+  padding: 20vh var(--pad) 35vh;
+}
+.about__content {
+  max-width: 72ch;
+  margin: 0 auto;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.about__title {
+  font: inherit;
+  text-transform: lowercase;
+  opacity: 0.55;
+  margin-bottom: 1.7em;
+}
+.about__content p + p {
+  margin-top: 1.7em;
+}
+/* Lines are animated word by word: words start spread across the full
+   column and close up into normal spacing as the line scrolls into view */
+.about .line {
+  width: max-content;
+  max-width: 100%;
+}
+.about .line-word {
+  will-change: transform;
 }
 
 /* ---------- Text reveal ---------- */
