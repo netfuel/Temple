@@ -540,7 +540,7 @@ function gallery() {
   gsap.set(images, { opacity: 0 }) // each one appears with the color blocks below
   Promise.all(images.map((img) => img.decode().catch(() => {}))).then(() => {
     const items = gsap.utils.toArray('.gallery__item', root)
-    const depths = [0, 8, 16] // vw toward the viewer; perspective is 70vw (110vw on phones)
+    const depths = [-5, 7, 18] // vw away from / toward the viewer; perspective is 70vw (110vw on phones)
 
     // Images are scaled up so the parallax never reveals an empty edge
     gsap.set(images, { scale: 1.2 })
@@ -548,11 +548,13 @@ function gallery() {
     const timelines = items.map((item, i) => {
       const angle = gsap.utils.random(-5, 5)
       const depth = depths[i % depths.length]
-      gsap.set(item, { z: depth + 'vw', zIndex: depths.indexOf(depth) + 1 })
+      // A fixed sideways turn, plus a tilt that swings as the item crosses the screen
+      const tilt = gsap.utils.random(7, 11)
+      gsap.set(item, { z: depth + 'vw', zIndex: depths.indexOf(depth) + 1, rotationY: gsap.utils.random(-9, 9) })
 
       return gsap
         .timeline({ paused: true, defaults: { ease: 'none' } })
-        .fromTo(item, { rotation: angle }, { rotation: -angle }, 0)
+        .fromTo(item, { rotation: angle, rotationX: -tilt }, { rotation: -angle, rotationX: tilt }, 0)
         .fromTo(item.querySelector('img'), { yPercent: -10 }, { yPercent: 10 }, 0)
     })
 
