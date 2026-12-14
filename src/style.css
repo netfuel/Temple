@@ -106,10 +106,7 @@ body {
 }
 
 @media (max-width: 767px) {
-  /* On small screens the nav scrolls away with the hero so the copy
-     never runs underneath it */
   .nav {
-    position: absolute;
     left: 0;
     right: 0;
     justify-content: center;
@@ -137,36 +134,89 @@ body {
   opacity: 0;
 }
 
-/* ---------- About ---------- */
-/* --fade-y (set in main.js) is where the fixed footer text begins, measured
-   from the top of this section: the copy fades out just above it so the two
-   never overlap. */
-.about {
-  --fade-y: 100000px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(var(--fade-y) - 48px), transparent var(--fade-y));
-  mask-image: linear-gradient(to bottom, #000 calc(var(--fade-y) - 48px), transparent var(--fade-y));
+/* ---------- Mission ---------- */
+/* Default (no JS / reduced motion): an ordinary section below the hero */
+.mission {
   position: relative;
-  overflow-x: clip; /* the sweep canvases bleed past the column */
   padding: 8vh var(--pad) 35vh;
 }
-.about__content {
+.mission__text {
+  position: relative;
   max-width: 54ch;
   margin: 0 auto;
   font-size: 13px;
   line-height: 1.7;
 }
-.about__title {
+.mission__title {
   font: inherit;
   text-transform: lowercase;
   opacity: 0.55;
   margin-bottom: 1.7em;
 }
-/* Each block is revealed by an ASCII sweep (src/ascii-sweep.js) */
-.sweep {
-  position: relative;
-}
-.sweep + .sweep {
+.mission__text p + p {
   margin-top: 1.7em;
+}
+.mission__cursor {
+  display: none;
+}
+
+/* Terminal mode (set by main.js): the stage fills the screen and is pinned;
+   the mission lies over the hero and types out from a cursor in the middle
+   of the screen. Older lines scroll up and fade out under the nav. */
+.is-terminal .stage {
+  position: relative;
+  height: 100dvh;
+  overflow: clip;
+}
+.is-terminal .mission {
+  --top: 72px; /* clear of the nav */
+  --bottom: 96px; /* clear of the footer text; measured in main.js */
+  position: absolute;
+  inset: 0;
+  padding: 0 var(--pad);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--top) - 32px),
+    #000 var(--top),
+    #000 calc(100% - var(--bottom)),
+    transparent calc(100% - var(--bottom) + 24px)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--top) - 32px),
+    #000 var(--top),
+    #000 calc(100% - var(--bottom)),
+    transparent calc(100% - var(--bottom) + 24px)
+  );
+}
+.is-terminal .mission__cursor {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1ch;
+  height: 1.7em;
+  background: var(--fg);
+  visibility: hidden;
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (max-width: 767px) {
+  .mission__text {
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .is-terminal .mission__cursor {
+    height: 1.6em;
+  }
+  .is-terminal .mission {
+    --top: 64px;
+  }
 }
 
 /* ---------- Text reveal ---------- */

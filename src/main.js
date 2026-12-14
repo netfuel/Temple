@@ -3,7 +3,6 @@ import { SplitText } from 'gsap/SplitText'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import '@fontsource/ibm-plex-mono/400.css'
 import './style.css'
-import { createAsciiSweep } from './ascii-sweep.js'
 
 import logoUrl from './assets/temple-logo.svg'
 import leaks01 from './assets/light-leaks-01.mp4'
@@ -98,79 +97,6 @@ function reveal(elements, master, at) {
       el.addEventListener('mouseenter', replay)
       el.addEventListener('focus', replay)
     }
-  })
-}
-
-/* ---------- About: ASCII sweep on scroll ----------
-   Each block of copy stays hidden until it scrolls into view, then a band
-   of glowing ascii characters sweeps over it and leaves the text behind.
-   When the block scrolls out of view the band sweeps it away again. */
-const sweepOptions = {
-  duration: 3.75,
-  angle: 100,
-  band: 0.58,
-  turbulence: 1.3,
-  trail: 1.6,
-  color: '#df00b3',
-  charset: 'ascii',
-  scale: 3.5,
-  glow: 2,
-  density: 0.9,
-  softness: 0.45,
-  tint: 0.75,
-  aberration: 5,
-  flicker: 0.35,
-  spacing: 1,
-  displace: 14,
-  fade: 0.75,
-  threshold: 0.1,
-  contrast: 1.2,
-  brightness: 0,
-  invert: 0,
-  // Not part of the stock component: our type is small and thin, so a cell
-  // holds far less ink than the component expects and would only grow dots
-  gain: 4,
-}
-
-function about() {
-  // Fade the copy out just above the fixed footer text (see .about in style.css)
-  const section = document.querySelector('.about')
-  const footer = document.querySelector('.tagline')
-  const setFade = () => {
-    const y = footer.getBoundingClientRect().top - 12 - section.getBoundingClientRect().top
-    section.style.setProperty('--fade-y', `${y}px`)
-  }
-  window.addEventListener('scroll', setFade, { passive: true })
-  window.addEventListener('resize', setFade)
-  setFade()
-
-  if (reduceMotion) return
-
-  // Ease the light leaks down behind the copy so it stays readable
-  gsap.to('.backdrop__video', {
-    opacity: 0.4,
-    ease: 'none',
-    scrollTrigger: { trigger: '.about', start: 'top bottom', end: 'top 40%', scrub: true },
-  })
-
-  document.fonts.ready.then(() => {
-    document.querySelectorAll('.sweep').forEach((root) => {
-      const sweep = createAsciiSweep(root, root.querySelector('.sweep__content'), sweepOptions)
-      if (!sweep) return // no WebGL2: the text simply stays visible
-      // Sweep in when the block enters the screen and out when it leaves,
-      // in whichever direction the page is moving
-      const up = sweepOptions.angle
-      const down = sweepOptions.angle + 180
-      ScrollTrigger.create({
-        trigger: root,
-        start: 'top 80%',
-        end: 'bottom 30%',
-        onEnter: () => sweep.show(up),
-        onLeave: () => sweep.hide(up),
-        onEnterBack: () => sweep.show(down),
-        onLeaveBack: () => sweep.hide(down),
-      })
-    })
   })
 }
 
@@ -289,29 +215,90 @@ function preloader() {
   whenReady().then(() => (ready = true))
 }
 
-/* ---------- Hero: the logo comes toward you on scroll ----------
-   The hero is pinned while the logo travels toward the viewer in 3D,
-   growing straight out from its center dot and turning transparent as it
-   nears the camera. When it is gone the hero releases and the mission
-   scrolls up. */
-function hero() {
+/* ---------- Stage: logo flies past, then the mission types out ----------
+   The stage is pinned for the whole sequence and driven by scroll:
+   1. The logo travels toward the viewer in 3D, growing straight out from its
+      center dot and turning transparent as it nears the camera.
+   2. A terminal cursor appears in the middle of the screen, where the logo
+      was, and the mission types out from it character by character. */
+function stage() {
   if (reduceMotion) return
+  document.documentElement.classList.add('is-terminal')
 
+  const mission = document.querySelector('.mission')
+  const text = mission.querySelector('.mission__text')
+  const cursor = mission.querySelector('.mission__cursor')
+  const footer = document.querySelector('.tagline')
+
+  const split = SplitText.create(text.querySelectorAll('h2, p'), { type: 'words, chars', charsClass: 'type-char' })
+  const chars = split.chars
+  gsap.set(chars, { visibility: 'hidden' })
+
+  const typed = { count: 0 }
+  let shown = 0
+  const moveText = gsap.quickTo(text, 'y', { duration: 0.25, ease: 'power2.out' })
+
+  // Put the cursor after the last typed character and keep the typed part
+  // of the text centered on the middle of the screen. Once it is taller
+  // than the space available, older lines scroll off the top instead.
+  function layout(immediate) {
+    const box = text.getBoundingClientRect()
+    const target = chars[Math.min(shown, chars.length - 1)].getBoundingClientRect()
+    const atEnd = shown >= chars.length
+    const left = target.left - box.left + (atEnd ? target.width : 0)
+    const top = target.top - box.top
+    gsap.set(cursor, { x: left, y: top })
+
+    const styles = getComputedStyle(mission)
+    const topBound = parseFloat(styles.getPropertyValue('--top'))
+    const bottomBound = window.innerHeight - parseFloat(styles.getPropertyValue('--bottom'))
+    const typedHeight = top + target.height
+    const centered = window.innerHeight / 2 - typedHeight / 2
+    const y = typedHeight > bottomBound - topBound ? bottomBound - typedHeight : Math.max(centered, topBound)
+    if (immediate) gsap.set(text, { y })
+    else moveText(y)
+  }
+
+  function type() {
+    const count = Math.round(typed.count)
+    if (count === shown) return
+    for (let i = Math.min(count, shown); i < Math.max(count, shown); i++) {
+      chars[i].style.visibility = i < count ? 'visible' : 'hidden'
+    }
+    shown = count
+    layout()
+  }
+
+  function measure() {
+    // Keep the copy clear of the fixed footer text
+    mission.style.setProperty('--bottom', `${window.innerHeight - footer.getBoundingClientRect().top + 16}px`)
+    layout(true)
+  }
+  measure()
+  ScrollTrigger.addEventListener('refresh', measure)
+
+  // One unit of timeline = one screen height of scrolling
   const tl = gsap.timeline({
     scrollTrigger: {
-      trigger: '.landing',
+      trigger: '.stage',
       start: 'top top',
-      end: '+=130%',
+      end: '+=480%',
       pin: true,
       scrub: 0.8, // eases toward the scroll position instead of snapping to it
       anticipatePin: 1,
     },
   })
 
-  // The vanishing point is the center dot and perspective is 800px (see
-  // .logo in style.css), so z: 760 is about 20x size, right at the camera
-  tl.to('.logo__img', { z: 760, duration: 1, ease: 'power2.in' }, 0)
-    .to('.logo__img', { autoAlpha: 0, duration: 1, ease: 'power1.in' }, 0)
+  // 1. The vanishing point is the center dot and perspective is 800px (see
+  //    .logo in style.css), so z: 760 is about 20x size, right at the camera
+  tl.to('.logo__img', { z: 760, duration: 1.3, ease: 'power2.in' }, 0)
+    .to('.logo__img', { autoAlpha: 0, duration: 1.3, ease: 'power1.in' }, 0)
+    // 2. The cursor jumps from the footer to the middle of the screen
+    .to('.backdrop__video', { opacity: 0.4, duration: 0.5, ease: 'none' }, 1)
+    .set('.tagline .cursor', { visibility: 'hidden' }, 1.35)
+    .set(cursor, { visibility: 'visible' }, 1.35)
+    .to(typed, { count: chars.length, duration: 3.2, ease: 'none', onUpdate: type }, 1.5)
+    .to({}, { duration: 0.1 }) // a beat at the end before the page stops
 }
 
 // Reduced motion: no pre-loader and no animation, just show everything
@@ -320,8 +307,7 @@ function still() {
   gsap.set(['.logo', '.cursor'], { opacity: 1 })
 }
 
-hero()
-about()
+stage()
 
 if (document.documentElement.classList.contains('no-preloader')) {
   document.fonts.ready.then(still)
