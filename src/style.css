@@ -396,16 +396,16 @@ body {
 .scroll-hint {
   position: fixed;
   left: 50%;
-  bottom: max(13vh, 120px);
-  z-index: 4;
-  margin-left: -6px;
+  bottom: max(12vh, 110px);
+  z-index: 6;
+  margin-left: -8px;
   line-height: 0;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.8s;
 }
 .scroll-hint.is-visible {
-  opacity: 0.8;
+  opacity: 1;
 }
 .scroll-hint svg {
   animation: hint-bob 1.6s ease-in-out infinite;

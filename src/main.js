@@ -200,6 +200,7 @@ function preloader() {
         root.remove()
         document.documentElement.classList.remove('preloading')
         ScrollTrigger.refresh() // scrolling was locked while triggers were measured
+        scrollHint()
       },
     })
     master.to(hole, {
@@ -647,32 +648,15 @@ function gallery() {
 }
 
 /* ---------- Scroll hint ----------
-   A small arrow on the hero. It fades in when the visitor has been at the top
-   of the page for 4 seconds without scrolling, tapping or pressing a key, and
-   goes away as soon as they do. Moving the mouse alone doesn't reset it. */
+   A small arrow on the hero. It appears 3 seconds after the page is revealed
+   and shows whenever the visitor is at the top of the page. */
 function scrollHint() {
   const hint = document.querySelector('.scroll-hint')
-  const idle = 4000
-  let timer
-
-  const atTop = () => window.scrollY < 10
-  const ready = () =>
-    document.documentElement.classList.contains('no-preloader') || (introDone && !document.querySelector('.preloader'))
-  const arm = () => {
-    clearTimeout(timer)
-    hint.classList.remove('is-visible')
-    // The 4 seconds only start counting once the pre-loader has revealed the page
-    if (!ready()) timer = setTimeout(arm, 200)
-    else
-      timer = setTimeout(() => {
-        if (atTop()) hint.classList.add('is-visible')
-      }, idle)
-  }
-
-  ;['scroll', 'wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((type) =>
-    window.addEventListener(type, arm, { passive: true }),
-  )
-  arm()
+  const update = () => hint.classList.toggle('is-visible', window.scrollY < 10)
+  setTimeout(() => {
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+  }, 3000)
 }
 
 /* ---------- Contact ----------
@@ -773,12 +757,12 @@ function contact() {
 function still() {
   gsap.set([...targets, ...scrollTargets], { visibility: 'visible' })
   gsap.set(['.logo', '.cursor'], { opacity: 1 })
+  scrollHint()
 }
 
 stage()
 gallery()
 contact()
-scrollHint()
 
 if (document.documentElement.classList.contains('no-preloader')) {
   document.fonts.ready.then(still)
