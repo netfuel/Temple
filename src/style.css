@@ -48,6 +48,7 @@ body {
 /* ---------- Layout ---------- */
 .landing {
   position: relative;
+  overflow: clip; /* the logo grows far past the screen as it flies by */
   height: 100dvh;
   display: grid;
   place-items: center;
@@ -66,9 +67,13 @@ body {
   gap: 28px;
 }
 
+/* The logo flies toward the viewer on scroll (see hero() in main.js). The
+   vanishing point is the logo's center dot. */
 .logo {
   opacity: 0;
   line-height: 0;
+  perspective: 800px;
+  perspective-origin: 49.6% 42.5%;
 }
 .logo__img {
   display: block;
@@ -91,11 +96,9 @@ body {
   color: inherit;
   text-decoration: none;
 }
-.nav a:hover,
 .nav a:focus-visible {
-  background: var(--fg);
-  color: var(--bg);
-  outline: none;
+  outline: 1px solid var(--fg);
+  outline-offset: 3px;
 }
 .nav__sep {
   opacity: 0.5;
@@ -134,7 +137,7 @@ body {
 .about {
   position: relative;
   overflow-x: clip; /* the sweep canvases bleed past the column */
-  padding: 20vh var(--pad) 35vh;
+  padding: 8vh var(--pad) 35vh;
 }
 .about__content {
   max-width: 54ch;

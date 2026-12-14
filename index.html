@@ -32,14 +32,12 @@
     <meta name="twitter:image:alt" content="The Temple logo over colorful light leaks, with the line: Cultivating community through nightlife in Memphis." />
     <noscript><style>.reveal, .logo { visibility: visible !important; opacity: 1 !important; } .preloader { display: none !important; }</style></noscript>
     <script>
-      // Pre-loader plays once per session; skip it before first paint on later loads
-      try {
-        if (sessionStorage.getItem('temple:loaded') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          document.documentElement.classList.add('no-preloader')
-        } else {
-          document.documentElement.classList.add('preloading') // locks scrolling until the reveal
-        }
-      } catch (e) {}
+      // The pre-loader plays on every load, unless the visitor prefers reduced motion
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('no-preloader')
+      } else {
+        document.documentElement.classList.add('preloading') // locks scrolling until the reveal
+      }
     </script>
   </head>
   <body>

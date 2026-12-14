@@ -33,6 +33,19 @@ const letterStagger = 0.04 // delay between each letter of a word
 const wordStagger = 0.12 // delay between each word
 const colorClasses = ['color-1', 'color-2', 'color-3', 'color-4', 'color-5']
 
+// The 3 steps for each letter of a word, staggered along the word
+function charSteps(tl, { chars, first, second, hidden, finalColor }) {
+  chars.forEach((char, j) => {
+    const start = j * letterStagger
+    tl.set(char, { opacity: 1, color: first, backgroundColor: first }, start)
+    tl.set(char, { backgroundColor: second }, start + stepDuration)
+    tl.set(char, { backgroundColor: hidden, color: finalColor }, start + stepDuration * 2)
+  })
+  return tl
+}
+
+let introDone = false
+
 function reveal(elements, master, at) {
   let wordIndex = 0
 
@@ -43,6 +56,7 @@ function reveal(elements, master, at) {
       charsClass: 'char',
     })
     const finalColor = getComputedStyle(el).color
+    const words = []
 
     split.words.forEach((word) => {
       // Read the color pair from CSS, then clear the word bg so it stays invisible
@@ -55,6 +69,8 @@ function reveal(elements, master, at) {
       const hidden = `rgba(${r}, ${g}, ${b}, 0)`
 
       const chars = split.chars.filter((char) => word.contains(char))
+      const data = { chars, first, second, hidden, finalColor }
+      words.push(data)
       gsap.set(chars, { opacity: 0, color: first, backgroundColor: first })
       gsap.set(word, { yPercent: -20 })
 
@@ -62,19 +78,26 @@ function reveal(elements, master, at) {
       tl.set(word, { yPercent: -9 }, 0.1)
         .set(word, { yPercent: -2 }, 0.2)
         .set(word, { yPercent: 0 }, 0.3)
-
-      chars.forEach((char, j) => {
-        const start = j * letterStagger
-        tl.set(char, { opacity: 1 }, start)
-        tl.set(char, { backgroundColor: second }, start + stepDuration)
-        tl.set(char, { backgroundColor: hidden, color: finalColor }, start + stepDuration * 2)
-      })
+      charSteps(tl, data)
 
       master.add(tl, at + wordIndex * wordStagger)
       wordIndex++
     })
 
     gsap.set(el, { visibility: 'visible' })
+
+    // Links replay the multicolor reveal on hover and keyboard focus
+    if (el.matches('a')) {
+      let hover
+      const replay = () => {
+        if (!introDone || reduceMotion) return
+        hover?.progress(1).kill() // finish any run in progress so letters end clean
+        hover = gsap.timeline()
+        words.forEach((data, i) => hover.add(charSteps(gsap.timeline(), data), i * wordStagger))
+      }
+      el.addEventListener('mouseenter', replay)
+      el.addEventListener('focus', replay)
+    }
   })
 }
 
@@ -148,6 +171,7 @@ function textIntro(master, at) {
   reveal(targets, master, at)
   master.set('.cursor', { opacity: 1 })
   master.add(() => {
+    introDone = true
     gsap.to('.cursor', { opacity: 0, duration: 1, ease: 'steps(1)', repeat: -1, yoyo: true })
   })
 }
@@ -155,8 +179,7 @@ function textIntro(master, at) {
 /* ---------- Pre-loader ----------
    A small dot bounces in place where the logo's center dot will be. Once the
    videos and font are ready it settles, and a circular mask expands from it
-   to reveal the logo and the page. Plays once per session. */
-const SESSION_KEY = 'temple:loaded'
+   to reveal the logo and the page. Plays on every load. */
 // Center dot of the logo, in the SVG's 1200 x 1418 coordinate space
 const LOGO_DOT = { x: 595, y: 603, d: 46, w: 1200, h: 1418 }
 
@@ -238,6 +261,7 @@ function preloader() {
         window.removeEventListener('resize', place)
         root.remove()
         document.documentElement.classList.remove('preloading')
+        ScrollTrigger.refresh() // scrolling was locked while triggers were measured
       },
     })
     master.to(hole, {
@@ -247,9 +271,6 @@ function preloader() {
       onUpdate: () => mask.style.setProperty('--r', `${hole.r}px`),
     })
     textIntro(master, 0.9)
-    try {
-      sessionStorage.setItem(SESSION_KEY, '1')
-    } catch (e) {}
   }
 
   gsap.from(dot, { scale: 0, duration: 0.2, ease: 'back.out(3)' })
@@ -257,23 +278,41 @@ function preloader() {
   whenReady().then(() => (ready = true))
 }
 
-function intro() {
-  if (reduceMotion) {
-    gsap.set(targets, { visibility: 'visible' })
-    gsap.set(['.logo', '.cursor'], { opacity: 1 })
-    return
-  }
+/* ---------- Hero: fly through the logo on scroll ----------
+   The hero is pinned while the logo travels toward the viewer in 3D and
+   passes the camera, which goes through the circle just beside the center
+   dot. When it is gone the hero releases and the mission scrolls up. */
+function hero() {
+  if (reduceMotion) return
 
-  // Later loads in the same session: logo flickers on in hard steps, like the text
-  const master = gsap.timeline({ delay: 0.3 })
-  master.to('.logo', { opacity: 1, duration: 0.5, ease: 'steps(4)' }, 0)
-  textIntro(master, 0.6)
+  const tl = gsap.timeline({
+    scrollTrigger: {
+      trigger: '.landing',
+      start: 'top top',
+      end: '+=130%',
+      pin: true,
+      scrub: 0.4,
+      anticipatePin: 1,
+    },
+  })
+
+  tl.to('.tagline', { autoAlpha: 0, duration: 0.15, ease: 'none' }, 0)
+    // perspective is 800px (style.css), so z: 790 is just in front of the camera
+    .to('.logo__img', { z: 790, x: -14, y: 10, duration: 1, ease: 'power3.in' }, 0)
+    .to('.logo__img', { autoAlpha: 0, duration: 0.08, ease: 'none' }, 0.92)
 }
 
+// Reduced motion: no pre-loader and no animation, just show everything
+function still() {
+  gsap.set(targets, { visibility: 'visible' })
+  gsap.set(['.logo', '.cursor'], { opacity: 1 })
+}
+
+hero()
 about()
 
 if (document.documentElement.classList.contains('no-preloader')) {
-  document.fonts.ready.then(intro)
+  document.fonts.ready.then(still)
 } else {
   preloader()
 }
