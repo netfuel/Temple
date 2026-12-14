@@ -1,0 +1,125 @@
+:root {
+  --bg: #000;
+  --fg: #f1f1f1;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --pad: clamp(16px, 2.5vw, 32px);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 12px/1.5 var(--font-mono);
+  letter-spacing: 0.02em;
+  overflow: hidden;
+}
+
+/* ---------- Video backdrop ---------- */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  isolation: isolate;
+}
+.backdrop__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Second light-leak clip is added on top of the first */
+.backdrop__video--screen {
+  mix-blend-mode: screen;
+}
+
+/* ---------- Layout ---------- */
+.landing {
+  position: relative;
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--pad);
+}
+.landing__center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
+.logo {
+  opacity: 0;
+  line-height: 0;
+}
+.logo__img {
+  display: block;
+  width: clamp(96px, 16vh, 148px);
+  height: auto;
+}
+
+/* ---------- Nav ---------- */
+.nav {
+  display: flex;
+  gap: 1ch;
+  white-space: nowrap;
+}
+.nav a {
+  color: inherit;
+  text-decoration: none;
+}
+.nav a:hover,
+.nav a:focus-visible {
+  background: var(--fg);
+  color: var(--bg);
+  outline: none;
+}
+.nav__sep {
+  opacity: 0.5;
+}
+
+/* ---------- Tagline ---------- */
+.tagline {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: var(--pad);
+  max-width: 44ch;
+}
+.cursor {
+  display: inline-block;
+  width: 1ch;
+  height: 1.5em;
+  margin-left: 0.5ch;
+  vertical-align: bottom;
+  background: var(--fg);
+  opacity: 0;
+}
+
+/* ---------- Text reveal ---------- */
+.reveal {
+  visibility: hidden;
+}
+.word {
+  display: inline-block;
+}
+
+/* Color pairs: color = letter / first block, background-color = second block.
+   Pulled from the light-leak footage. */
+.color-1 { color: #ffe66b; background-color: #ff2d87; }
+.color-2 { color: #9fd0ff; background-color: #1f4dff; }
+.color-3 { color: #ff7a1a; background-color: #b3122b; }
+.color-4 { color: #b6ffcf; background-color: #1fa35c; }
+.color-5 { color: #f3a8ff; background-color: #6a1fd6; }
