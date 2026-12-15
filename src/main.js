@@ -1,6 +1,7 @@
 import gsap from 'gsap'
 import { SplitText } from 'gsap/SplitText'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
 import '@fontsource/ibm-plex-mono/400.css'
 import './style.css'
 
@@ -8,7 +9,7 @@ import logoUrl from './assets/temple-logo.svg'
 import leaks01 from './assets/light-leaks-01.mp4'
 import leaks02 from './assets/light-leaks-02.mp4'
 
-gsap.registerPlugin(SplitText, ScrollTrigger)
+gsap.registerPlugin(SplitText, ScrollTrigger, ScrollToPlugin)
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -325,6 +326,7 @@ function stage() {
   // One unit of timeline = one screen height of scrolling
   const tl = gsap.timeline({
     scrollTrigger: {
+      id: 'stage',
       trigger: '.stage',
       start: 'top top',
       end: '+=480%',
@@ -671,15 +673,33 @@ function gallery() {
 
 /* ---------- Scroll hint ----------
    A small arrow on the hero. It appears 3 seconds after the page is revealed
-   and shows whenever the visitor is at the top of the page. */
+   and shows whenever the visitor is at the top of the page. Pressing it
+   scrolls smoothly through the logo fly-through to the fully typed mission. */
 function scrollHint() {
   const hint = document.querySelector('.scroll-hint')
   // "At the top" is generous: the first part of the scroll barely moves the logo
-  const update = () => hint.classList.toggle('is-visible', window.scrollY < window.innerHeight * 0.3)
+  const update = () => {
+    const visible = window.scrollY < window.innerHeight * 0.3
+    hint.classList.toggle('is-visible', visible)
+    hint.tabIndex = visible ? 0 : -1
+  }
   setTimeout(() => {
     update()
     window.addEventListener('scroll', update, { passive: true })
   }, 3000)
+
+  hint.addEventListener('click', () => {
+    const stageTrigger = ScrollTrigger.getById('stage')
+    if (!stageTrigger) {
+      // Reduced motion: the mission is a plain section below the hero
+      document.querySelector('#about').scrollIntoView()
+      return
+    }
+    // The mission finishes typing at 4.7 of the stage's 4.8 timeline units.
+    // Any scroll, swipe or key press from the visitor takes over.
+    const y = stageTrigger.start + (stageTrigger.end - stageTrigger.start) * (4.7 / 4.8)
+    gsap.to(window, { scrollTo: { y, autoKill: true }, duration: 5, ease: 'power1.inOut', overwrite: true })
+  })
 }
 
 /* ---------- Contact ----------

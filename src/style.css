@@ -396,16 +396,27 @@ body {
 .scroll-hint {
   position: fixed;
   left: 50%;
-  bottom: max(12vh, 110px);
+  /* The padding is the tap area; the arrow itself stays where it was */
+  bottom: calc(max(12vh, 110px) - 14px);
   z-index: 6;
-  margin-left: -8px;
+  margin: 0 0 0 -30px;
+  padding: 14px 22px;
+  border: 0;
+  background: none;
+  color: var(--fg);
   line-height: 0;
   opacity: 0;
   pointer-events: none;
+  cursor: pointer;
   transition: opacity 0.8s;
+  -webkit-tap-highlight-color: transparent;
 }
 .scroll-hint.is-visible {
   opacity: 1;
+  pointer-events: auto;
+}
+.scroll-hint:focus-visible {
+  outline: 1px solid var(--fg);
 }
 .scroll-hint svg {
   animation: hint-bob 1.6s ease-in-out infinite;
