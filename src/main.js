@@ -672,7 +672,7 @@ function gallery() {
 }
 
 /* ---------- Scroll hint ----------
-   A small arrow on the hero. It appears 3 seconds after the page is revealed
+   A small arrow on the hero. It appears right after the page is revealed
    and shows whenever the visitor is at the top of the page. Pressing it
    scrolls smoothly through the logo fly-through to the fully typed mission. */
 function scrollHint() {
@@ -686,7 +686,7 @@ function scrollHint() {
   setTimeout(() => {
     update()
     window.addEventListener('scroll', update, { passive: true })
-  }, 3000)
+  }, 300)
 
   hint.addEventListener('click', () => {
     const stageTrigger = ScrollTrigger.getById('stage')
